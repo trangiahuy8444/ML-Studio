@@ -426,36 +426,52 @@ export function ModulePage({ id, navigate }: { id: number; navigate: Nav }) {
       </section>
 
       {mod.status === 'ready' ? (
-        <section style={{ marginTop: 22 }}>
-          <span className="eyebrow">Danh sách bài học chuyên sâu</span>
-          <h2>{mod.units.length} Bài giảng &amp; Thực hành Tích hợp</h2>
-          <div className="unit-list">
-            {mod.units.map((unit) => {
-              const up = store.units[unit.id];
-              const done = isUnitComplete(unit, up);
-              const passedCount = unit.exercises.filter((ex) => up?.checks?.[ex.id]).length;
-              return (
-                <article className="unit-card" key={unit.id}>
-                  <div style={{ minWidth: 0 }}>
-                    <div className="module-card-header">
-                      <span className="eyebrow">
-                        Bài {mod.id}.{unit.order}
-                      </span>
-                      <span className={`module-status-pill ${done ? 'ready' : ''}`}>
-                        {done ? '✓ Hoàn thành' : `${passedCount}/${unit.exercises.length} bài code đạt`}
-                      </span>
+        <>
+          <section style={{ marginTop: 22 }}>
+            <span className="eyebrow">Danh sách bài học chuyên sâu</span>
+            <h2>{mod.units.length} Bài giảng &amp; Thực hành Tích hợp</h2>
+            <div className="unit-list">
+              {mod.units.map((unit) => {
+                const up = store.units[unit.id];
+                const done = isUnitComplete(unit, up);
+                const passedCount = unit.exercises.filter((ex) => up?.checks?.[ex.id]).length;
+                return (
+                  <article className="unit-card" key={unit.id}>
+                    <div style={{ minWidth: 0 }}>
+                      <div className="module-card-header">
+                        <span className="eyebrow">
+                          Bài {mod.id}.{unit.order}
+                        </span>
+                        <span className={`module-status-pill ${done ? 'ready' : ''}`}>
+                          {done ? '✓ Hoàn thành' : `${passedCount}/${unit.exercises.length} bài code đạt`}
+                        </span>
+                      </div>
+                      <h3>{unit.title}</h3>
+                      <MathText text={unit.summary} />
                     </div>
-                    <h3>{unit.title}</h3>
-                    <MathText text={unit.summary} />
+                    <button className="btn-primary" onClick={() => navigate({ kind: 'unit', id: unit.id })}>
+                      Học bài này <ArrowRight size={15} />
+                    </button>
+                  </article>
+                );
+              })}
+            </div>
+          </section>
+          {mod.plannedTopics && mod.plannedTopics.length > 0 && (
+            <section className="panel" style={{ marginTop: 22 }}>
+              <span className="eyebrow">Lộ trình tiếp theo</span>
+              <h2>Sắp có</h2>
+              <div className="unit-list">
+                {mod.plannedTopics.map((topic) => (
+                  <div className="unit-card" key={topic}>
+                    <MathText text={`**${topic}**`} />
+                    <span className="module-status-pill">Đang biên soạn</span>
                   </div>
-                  <button className="btn-primary" onClick={() => navigate({ kind: 'unit', id: unit.id })}>
-                    Học bài này <ArrowRight size={15} />
-                  </button>
-                </article>
-              );
-            })}
-          </div>
-        </section>
+                ))}
+              </div>
+            </section>
+          )}
+        </>
       ) : (
         <section className="panel" style={{ marginTop: 22 }}>
           <span className="eyebrow">Đề cương chi tiết · Triển khai theo lộ trình cuốn chiếu</span>
