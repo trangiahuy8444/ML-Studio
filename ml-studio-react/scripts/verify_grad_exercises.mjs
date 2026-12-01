@@ -1,7 +1,34 @@
 import { spawnSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { GRAD_MODULES } from '../src/curriculum/index.ts';
 
 const GRAD_MARKER = '__GRAD__';
+
+// Mô phỏng môi trường của worker Pyodide (public/runtime/python-kernel.js):
+// - thư mục làm việc có data/real_estate.csv, dựng y như REAL_ESTATE_CSV trong src/lib/kernel.ts;
+// - mã được đăng ký vào linecache dưới tên '<notebook-cell-N>' rồi exec, nên inspect.getsource
+//   (các check "không dùng vòng lặp" bằng AST) hoạt động giống trên trình duyệt.
+const WORKDIR = mkdtempSync(join(tmpdir(), 'grad-verify-'));
+process.on('exit', () => rmSync(WORKDIR, { recursive: true, force: true }));
+{
+  const housing = JSON.parse(readFileSync(new URL('../src/data/housing.json', import.meta.url), 'utf-8'));
+  const csv =
+    [
+      'transaction_date,age_years,mrt_distance_m,stores,latitude,longitude,price_10k_ntd_per_ping',
+      ...housing.rows.map((r) => r.slice(1).join(',')),
+    ].join('\n') + '\n';
+  mkdirSync(join(WORKDIR, 'data'), { recursive: true });
+  writeFileSync(join(WORKDIR, 'data', 'real_estate.csv'), csv);
+}
+const CELL_RUNNER = String.raw`
+import linecache, sys
+src = open(sys.argv[1], encoding='utf-8').read()
+fn = '<notebook-cell-1>'
+linecache.cache[fn] = (len(src), None, src.splitlines(True), fn)
+exec(compile(src, fn, 'exec'), {'__name__': '__main__'})
+`;
 
 function parseModuleArg(argv) {
   const idx = argv.indexOf('--module');
@@ -15,8 +42,10 @@ function parseModuleArg(argv) {
 }
 
 function runPythonExercise(code) {
-  const res = spawnSync('python3', ['-'], {
-    input: code,
+  const cellPath = join(WORKDIR, 'cell.py');
+  writeFileSync(cellPath, code);
+  const res = spawnSync('python3', ['-c', CELL_RUNNER, cellPath], {
+    cwd: WORKDIR,
     encoding: 'utf-8',
     maxBuffer: 10 * 1024 * 1024,
   });
