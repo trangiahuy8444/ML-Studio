@@ -20,8 +20,8 @@ test('graduate curriculum defines 11 contiguous modules within graduate CS scope
   assert(GRAD_RESOURCES.length >= 8);
 });
 
-test('Modules 1 to 10 have 41 complete graduate units with theory, references, exercises and seminar', () => {
-  const expectedCounts = { 1: 4, 2: 4, 3: 4, 4: 3, 5: 4, 6: 4, 7: 4, 8: 5, 9: 4, 10: 5 };
+test('Modules 1 to 11 have 44 complete graduate units with theory, references, exercises and seminar', () => {
+  const expectedCounts = { 1: 4, 2: 4, 3: 4, 4: 3, 5: 4, 6: 4, 7: 4, 8: 5, 9: 4, 10: 5, 11: 3 };
   for (const [modIdStr, count] of Object.entries(expectedCounts)) {
     const modId = Number(modIdStr);
     const mod = getModule(modId);
@@ -35,12 +35,12 @@ test('Modules 1 to 10 have 41 complete graduate units with theory, references, e
   }
   assert.deepEqual(
     GRAD_MODULES.filter((m) => m.status !== 'ready').map((m) => m.id),
-    [11],
+    [],
   );
 
   const ready = allReadyUnits();
-  assert.equal(ready.length, 41);
-  assert.equal(ready.reduce((sum, u) => sum + u.exercises.length, 0), 56);
+  assert.equal(ready.length, 44);
+  assert.equal(ready.reduce((sum, u) => sum + u.exercises.length, 0), 60);
 
   for (const u of ready) {
     assert(u.outcomes.length >= 3, `${u.id} outcomes`);
@@ -67,6 +67,7 @@ test('Modules 1 to 10 have 41 complete graduate units with theory, references, e
   assert(getUnit('m8-u4')?.unit.title.includes('Transformer'));
   assert(getUnit('m9-u3')?.unit.title.includes('GAT'));
   assert(getUnit('m10-u4')?.unit.title.includes('PPO'));
+  assert(getUnit('m11-u3')?.unit.title.includes('RAG'));
 });
 
 test('graduate curriculum routes round-trip and invalid module ids fall back to home', () => {
@@ -82,12 +83,15 @@ test('graduate curriculum routes round-trip and invalid module ids fall back to 
   }
 });
 
-test('Module 11 (AI Agent Book) is a planned outline with 7 topics and attribution', () => {
+test('Module 11 (AI Agent Book) is ready with units 11.1–11.3, 4 planned topics and attribution', () => {
   const mod = getModule(11);
   assert(mod);
-  assert.equal(mod.status, 'planned');
-  assert.equal(mod.units.length, 0);
-  assert.equal(mod.plannedTopics?.length, 7);
-  mod.plannedTopics.forEach((topic, idx) => assert(topic.startsWith(`Bài 11.${idx + 1} ·`), topic));
+  assert.equal(mod.status, 'ready');
+  assert.deepEqual(
+    mod.units.map((u) => u.id),
+    ['m11-u1', 'm11-u2', 'm11-u3'],
+  );
+  assert.equal(mod.plannedTopics?.length, 4);
+  mod.plannedTopics.forEach((topic, idx) => assert(topic.startsWith(`Bài 11.${idx + 4} ·`), topic));
   assert(mod.sources.some((s) => s.includes('AI Agent Book') && s.includes('Apache-2.0')));
 });
