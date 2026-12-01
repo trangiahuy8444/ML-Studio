@@ -321,7 +321,7 @@ export function CurriculumOverviewPage({ navigate }: { navigate: Nav }) {
   return (
     <>
       <header className="page-heading">
-        <span className="eyebrow">Chương trình Cao học Khoa học Máy tính · 10 Học phần</span>
+        <span className="eyebrow">Chương trình Cao học Khoa học Máy tính · {GRAD_MODULES.length} Học phần</span>
         <h1>Lộ trình Học máy &amp; Trí tuệ Nhân tạo Chuyên sâu</h1>
         <p>
           Thiết kế trực tiếp từ kho giáo trình chuẩn quốc tế (Murphy PML, Stanford CS229, UC Berkeley CS189, ISLR,
@@ -388,7 +388,7 @@ export function ModulePage({ id, navigate }: { id: number; navigate: Nav }) {
       <section className="panel">
         <h2>Không tìm thấy Học phần {id}</h2>
         <button className="btn-outline" onClick={() => navigate({ kind: 'curriculum' })}>
-          Quay về Lộ trình 10 Học phần
+          Quay về Lộ trình {GRAD_MODULES.length} Học phần
         </button>
       </section>
     );
@@ -398,7 +398,7 @@ export function ModulePage({ id, navigate }: { id: number; navigate: Nav }) {
     <div style={{ ['--phase' as string]: mod.color }}>
       <header className="page-heading">
         <button className="back-link" onClick={() => navigate({ kind: 'curriculum' })}>
-          <ArrowLeft size={14} /> Toàn bộ 10 Học phần
+          <ArrowLeft size={14} /> Toàn bộ {GRAD_MODULES.length} Học phần
         </button>
         <span className="eyebrow">Học phần {mod.id} · {mod.englishTitle}</span>
         <h1>{mod.title}</h1>
@@ -536,7 +536,7 @@ export function UnitPage({
       <section className="panel">
         <h2>Chưa tìm thấy bài học {unitId}</h2>
         <button className="btn-outline" onClick={() => navigate({ kind: 'curriculum' })}>
-          Quay về Lộ trình 10 Học phần
+          Quay về Lộ trình {GRAD_MODULES.length} Học phần
         </button>
       </section>
     );

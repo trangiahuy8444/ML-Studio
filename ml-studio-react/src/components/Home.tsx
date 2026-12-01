@@ -68,7 +68,7 @@ export function Home({ navigate }: { progress?: Progress; navigate: (r: Route, a
     <div className="home">
       <section className="home-hero">
         <div className="home-hero-copy">
-          <span className="eyebrow">Chương trình Cao học Khoa học Máy tính · 10 Học phần</span>
+          <span className="eyebrow">Chương trình Cao học Khoa học Máy tính · {GRAD_MODULES.length} Học phần</span>
           <h1>
             <span className="hero-day" style={{ color: '#42d3e5' }}>
               Bài {nextUnit.moduleId}.{nextUnit.order}
@@ -84,7 +84,7 @@ export function Home({ navigate }: { progress?: Progress; navigate: (r: Route, a
               Vào bài học chuyên sâu <ArrowRight size={16} />
             </button>
             <button className="btn-outline" onClick={() => navigate({ kind: 'curriculum' })}>
-              <Map size={15} /> Xem Lộ trình 10 Học phần
+              <Map size={15} /> Xem Lộ trình {GRAD_MODULES.length} Học phần
             </button>
           </div>
         </div>
@@ -125,9 +125,13 @@ export function Home({ navigate }: { progress?: Progress; navigate: (r: Route, a
       <section className="home-map">
         <div className="section-head">
           <div>
-            <span className="eyebrow">Cấu trúc toàn khóa · 10 Học phần</span>
+            <span className="eyebrow">Cấu trúc toàn khóa · {GRAD_MODULES.length} Học phần</span>
             <h2>
-              Học phần 1–{readyModulesCount} đã sẵn sàng ({readyUnits.length} bài); Học phần {readyModulesCount + 1}–{GRAD_MODULES.length} triển khai cuốn chiếu
+              Học phần 1–{readyModulesCount} đã sẵn sàng ({readyUnits.length} bài)
+              {readyModulesCount < GRAD_MODULES.length &&
+                (readyModulesCount + 1 === GRAD_MODULES.length
+                  ? `; Học phần ${GRAD_MODULES.length} đang biên soạn`
+                  : `; Học phần ${readyModulesCount + 1}–${GRAD_MODULES.length} triển khai cuốn chiếu`)}
             </h2>
           </div>
           <button className="btn-outline" onClick={() => navigate({ kind: 'curriculum' })}>

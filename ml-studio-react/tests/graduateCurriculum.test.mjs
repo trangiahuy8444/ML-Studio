@@ -1,13 +1,14 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { parseRoute, routeHash } from '../src/lib/domain.ts';
+import { MODULE_COUNT, parseRoute, routeHash } from '../src/lib/domain.ts';
 import { GRAD_MODULES, GRAD_RESOURCES, allReadyUnits, getModule, getUnit } from '../src/curriculum/index.ts';
 
-test('graduate curriculum defines 10 contiguous modules within graduate CS scope', () => {
-  assert.equal(GRAD_MODULES.length, 10);
+test('graduate curriculum defines 11 contiguous modules within graduate CS scope', () => {
+  assert.equal(GRAD_MODULES.length, 11);
+  assert.equal(MODULE_COUNT, GRAD_MODULES.length);
   assert.deepEqual(
     GRAD_MODULES.map((m) => m.id),
-    [1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
+    [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11],
   );
   for (const mod of GRAD_MODULES) {
     assert(mod.title.length > 5);
@@ -32,7 +33,10 @@ test('Modules 1 to 10 have 41 complete graduate units with theory, references, e
       Array.from({ length: count }, (_, idx) => `m${modId}-u${idx + 1}`),
     );
   }
-  assert.equal(GRAD_MODULES.every((m) => m.status === 'ready'), true);
+  assert.deepEqual(
+    GRAD_MODULES.filter((m) => m.status !== 'ready').map((m) => m.id),
+    [11],
+  );
 
   const ready = allReadyUnits();
   assert.equal(ready.length, 41);
@@ -67,13 +71,23 @@ test('Modules 1 to 10 have 41 complete graduate units with theory, references, e
 
 test('graduate curriculum routes round-trip and invalid module ids fall back to home', () => {
   assert.deepEqual(parseRoute('#' + routeHash({ kind: 'curriculum' })), { kind: 'curriculum' });
-  for (let id = 1; id <= 10; id++) {
+  for (let id = 1; id <= MODULE_COUNT; id++) {
     assert.deepEqual(parseRoute('#' + routeHash({ kind: 'module', id })), { kind: 'module', id });
   }
   for (const u of allReadyUnits()) {
     assert.deepEqual(parseRoute('#' + routeHash({ kind: 'unit', id: u.id })), { kind: 'unit', id: u.id });
   }
-  for (const bad of ['#module-0', '#module-11', '#unit-bad']) {
+  for (const bad of ['#module-0', '#module-12', '#unit-bad']) {
     assert.deepEqual(parseRoute(bad), { kind: 'home' });
   }
+});
+
+test('Module 11 (AI Agent Book) is a planned outline with 7 topics and attribution', () => {
+  const mod = getModule(11);
+  assert(mod);
+  assert.equal(mod.status, 'planned');
+  assert.equal(mod.units.length, 0);
+  assert.equal(mod.plannedTopics?.length, 7);
+  mod.plannedTopics.forEach((topic, idx) => assert(topic.startsWith(`Bài 11.${idx + 1} ·`), topic));
+  assert(mod.sources.some((s) => s.includes('AI Agent Book') && s.includes('Apache-2.0')));
 });

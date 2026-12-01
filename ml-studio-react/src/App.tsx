@@ -68,7 +68,7 @@ class LessonBoundary extends Component<{ children: ReactNode }, { error: string 
       <section className="panel error-boundary" role="alert">
         <h2>Phần học này chưa tải được.</h2>
         <p>{this.state.error}</p>
-        <p>Bạn có thể quay về Lộ trình 10 Học phần từ menu. Tiến độ đã lưu vẫn được giữ.</p>
+        <p>Bạn có thể quay về Lộ trình {GRAD_MODULES.length} Học phần từ menu. Tiến độ đã lưu vẫn được giữ.</p>
         <button className="btn-outline" onClick={() => window.location.reload()}>
           Tải lại trang
         </button>
@@ -325,7 +325,7 @@ function Exercises({ navigate }: { navigate: (r: Route, anchor?: string) => void
 
 function topbarLabel(route: Route): string {
   if (route.kind === 'home') return 'Trang chủ Cao học KHMT';
-  if (route.kind === 'curriculum') return 'Lộ trình 10 Học phần';
+  if (route.kind === 'curriculum') return `Lộ trình ${GRAD_MODULES.length} Học phần`;
   if (route.kind === 'module') return `Học phần ${route.id}`;
   if (route.kind === 'unit') return `Bài học ${route.id.toUpperCase()}`;
   if (route.kind === 'py') return 'Kho bài tập Python';
@@ -442,7 +442,7 @@ export default function App() {
       'Chương trình Cao học KHMT',
       [
         [Sun, 'home', 'Trang chủ'],
-        [Map, 'curriculum', 'Lộ trình 10 Học phần'],
+        [Map, 'curriculum', `Lộ trình ${GRAD_MODULES.length} Học phần`],
       ],
     ],
     [
@@ -559,7 +559,7 @@ export default function App() {
         <header className="page-heading">
           <span className="eyebrow">Danh mục Giáo trình &amp; Bài báo Gốc</span>
           <h1>Kho Học liệu Cao học Khoa học Máy tính</h1>
-          <p>Toàn bộ 10 Học phần được biên soạn trực tiếp từ các giáo trình kinh điển và bài báo nghiên cứu gốc trong thư mục lưu trữ cục bộ dưới đây.</p>
+          <p>Toàn bộ {GRAD_MODULES.length} Học phần được biên soạn trực tiếp từ các giáo trình kinh điển và bài báo nghiên cứu gốc trong thư mục lưu trữ cục bộ dưới đây.</p>
         </header>
         <div className="resource-list">
           {GRAD_RESOURCES.map((r) => (
@@ -584,7 +584,7 @@ export default function App() {
             <Upload size={14} /> Nhập tiến độ JSON
           </button>
           <button className="btn-primary" onClick={() => navigate({ kind: 'curriculum' })}>
-            <BookOpen size={14} /> Mở Lộ trình 10 Học phần
+            <BookOpen size={14} /> Mở Lộ trình {GRAD_MODULES.length} Học phần
           </button>
         </div>
       </>

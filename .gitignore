@@ -11,6 +11,9 @@ linear-regression-lab/py30/bai_lam/
 **/*_submission.csv
 **/submission.csv
 
+# Mã nguồn tải từ bojieli/ai-agent-book (lấy lại bằng 07_AI_Agent_Book/fetch_upstream.sh)
+07_AI_Agent_Book/_upstream/
+
 # Bản build và phụ thuộc
 node_modules/
 ml-studio-react/dist/

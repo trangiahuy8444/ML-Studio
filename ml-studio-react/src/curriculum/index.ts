@@ -8,6 +8,7 @@ import { MODULE_07 } from './module07.ts';
 import { MODULE_08 } from './module08.ts';
 import { MODULE_09 } from './module09.ts';
 import { MODULE_10 } from './module10.ts';
+import { MODULE_11 } from './module11.ts';
 import type { GradModule, GradResourceItem, GradUnit } from './types.ts';
 
 export type {
@@ -32,6 +33,7 @@ export const GRAD_MODULES: GradModule[] = [
   MODULE_08,
   MODULE_09,
   MODULE_10,
+  MODULE_11,
 ];
 
 export function getModule(id: number): GradModule | undefined {
@@ -122,5 +124,13 @@ export const GRAD_RESOURCES: GradResourceItem[] = [
     path: '01_Sach_va_Giao_trinh_Kinh_dien/Reinforcement_Learning_Sutton_Barto.pdf',
     modules: 'Module 10',
     note: 'Kinh điển số 1 về Bandits, MDPs, Dynamic Programming, TD Learning và Policy Gradient.',
+  },
+  {
+    id: 'R10',
+    title: 'AI Agent Book: Thiết kế nguyên lý và thực hành kỹ thuật (bản tiếng Việt)',
+    authors: 'Lý Bác Kiệt (李博杰) · github.com/bojieli/ai-agent-book · Apache-2.0',
+    path: '07_AI_Agent_Book/_upstream/book-vi/',
+    modules: 'Module 11',
+    note: 'Agent = LLM + ngữ cảnh + công cụ, Context Engineering, RAG, đánh giá, hậu huấn luyện và tự tiến hóa. Lấy về bằng 07_AI_Agent_Book/fetch_upstream.sh.',
   },
 ];
