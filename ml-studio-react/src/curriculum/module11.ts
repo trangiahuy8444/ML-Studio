@@ -422,7 +422,6 @@ for turn in range(5):
 
 def hit_rate(reqs):
     tot = sum(len(r) for r in reqs)
-    hits = sum(sum(1 for _ in iter(lambda: None, 1)) for _ in []) # tinh ben duoi
     h = 0
     for i in range(1, len(reqs)):
         for x, y in zip(reqs[i-1], reqs[i]):
@@ -444,11 +443,12 @@ print("Timestamp-first hit rate:", hit_rate(ts_reqs))`,
           realWorld:
             'Khi Agent đọc nhiều trang web dài, lịch sử dần phình to chạm trần cửa sổ ngữ cảnh — hoặc khiến mô hình rơi vào **thối rữa ngữ cảnh (Context Rot)**, quên mất mục tiêu ban đầu giữa rừng chi tiết cũ. Khi vượt ngân sách token, ta phải **nén phần giữa** thành một bản tóm tắt ngắn gọn, giữ lại `system` ở đầu và giữ lại những lượt tương tác mới nhất còn nguyên vẹn.',
           workedExample:
-            String.raw`Giả sử hội thoại gồm 6 tin nhắn (` + '`[system(6), user(9), assistant_call(0), tool(7), assistant(9), user(8)]`' + String.raw`, tổng $39$ token), ngân sách cho phép là $36$ token, và tin nhắn tóm tắt có dạng ` + '`"[TÓM TẮT] gom k tin nhan"`' + String.raw` tốn $6$ token:
+            String.raw`Giả sử hội thoại gồm 6 tin nhắn (` + '`[system(6), user(9), assistant_call(0), tool(7), assistant(9), user(8)]`' + String.raw`, tổng $39$ token), ngân sách cho phép là $35$ token, và tin nhắn tóm tắt có dạng ` + '`"[TÓM TẮT] gom k tin nhan"`' + String.raw` tốn $6$ token. Thử các điểm bắt đầu đuôi từ dài tới ngắn:
 
-- Nếu chỉ nhìn ngân sách, ta có thể lấy đuôi ` + '`[tool(7), assistant(9), user(8)]`' + String.raw` ($6 + 6 + 24 = 36 \le 36$).
-- Nhưng điểm cắt đó lại **bắt đầu bằng tin nhắn ` + '`tool`' + String.raw`**, làm tách rời ` + '`tool`' + String.raw` khỏi lời gọi ` + '`assistant_call`' + String.raw` đứng ngay trước nó!
-- Vì vậy phải đẩy tiếp tin nhắn ` + '`tool`' + String.raw` vào vùng nén, giữ đuôi từ ` + '`assistant(9)`' + String.raw` trở đi: tổng token cuối cùng là $6 + 6 + 9 + 8 = 29 \le 36$.`,
+- Đuôi từ ` + '`user(9)`' + String.raw`: $6 + 6 + 33 = 45 > 35$ — không vừa.
+- Đuôi từ ` + '`assistant_call`' + String.raw`: $6 + 6 + (0 + 7 + 9 + 8) = 36 > 35$ — vẫn không vừa (nếu ngân sách là $36$ thì đây là đáp án, giữ trọn cặp gọi–trả).
+- Đuôi từ ` + '`tool(7)`' + String.raw`: **bị cấm** vì mở đầu bằng tin nhắn ` + '`tool`' + String.raw` — lời gọi ` + '`assistant_call`' + String.raw` tương ứng đã nằm trong vùng nén, kết quả công cụ sẽ thành mồ côi.
+- Đuôi từ ` + '`assistant(9)`' + String.raw`: $6 + 6 + 9 + 8 = 29 \le 35$ — chọn điểm cắt này; tin nhắn ` + '`tool`' + String.raw` được gộp vào phần tóm tắt cùng lời gọi của nó.`,
           workedExampleCode: `def count_words(msg):
     c = msg.get("content")
     return len(c.split()) if c else 0
@@ -461,15 +461,20 @@ msgs = [
     {"role": "assistant", "content": "Don 12 da duoc giao hom qua roi a"},
     {"role": "user", "content": "Con chinh sach doi tra thi sao a"},
 ]
-print("Tổng ban đầu:", sum(count_words(m) for m in msgs))
-# Chọn điểm cắt hợp lệ sao cho đuôi không bắt đầu bằng role == 'tool'
-for start in range(len(msgs), 0, -1):
-    if start < len(msgs) and msgs[start]["role"] == "tool":
+budget = 35
+print("Tổng ban đầu:", sum(count_words(m) for m in msgs), "| ngân sách:", budget)
+# Thử đuôi từ dài tới ngắn; bỏ qua điểm cắt mở đầu bằng role == 'tool'
+for start in range(1, len(msgs) + 1):
+    role = msgs[start]["role"] if start < len(msgs) else "END"
+    if role == "tool":
+        print(f"start={start} (role=tool): bỏ qua — kết quả công cụ sẽ mồ côi")
         continue
-    tail = msgs[start:]
     summary = {"role": "user", "content": f"[TÓM TẮT] gom {start - 1} tin nhan"}
-    total = count_words(msgs[0]) + count_words(summary) + sum(count_words(m) for m in tail)
-    print(f"start={start} (role={msgs[start]['role'] if start < len(msgs) else 'END'}): total={total}")`,
+    total = count_words(msgs[0]) + count_words(summary) + sum(count_words(m) for m in msgs[start:])
+    print(f"start={start} (role={role}): total={total}")
+    if total <= budget:
+        print("=> Chọn điểm cắt start =", start)
+        break`,
           body:
             'Khi tổng token của `messages` vượt quá `budget`, chiến lược nén cơ bản gồm ba vùng: giữ nguyên `messages[0]` (`system`) để bảo vệ chỉ dẫn gốc và tiền tố đầu; giữ lại phần đuôi dài nhất có thể sao cho `system + summary + tail` vẫn nằm gọn trong `budget`; và gộp toàn bộ đoạn giữa bị loại bỏ thành một tin nhắn tóm tắt `[TÓM TẮT] ...` đặt ngay sau `system`. Một ràng buộc bắt buộc về cấu trúc là **phần đuôi không bao giờ được mở đầu bằng tin nhắn `tool`**: nếu điểm cắt rơi trúng vào tin nhắn `tool`, phần lời gọi `tool_calls` tương ứng ở phía trước đã bị cắt mất, dẫn tới ngữ cảnh mồ côi khiến API báo lỗi hoặc mô hình mất căn cứ. Khi đó phải lùi điểm bắt đầu đuôi qua khỏi các tin nhắn `tool` (gộp chúng vào phần tóm tắt). Ngoài ra, nên nén **theo lô** khi chạm ngưỡng thay vì nén lại ở mỗi lượt để tránh phá vỡ KV Cache liên tục.',
           intuition:
