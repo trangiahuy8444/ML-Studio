@@ -1,0 +1,312 @@
+<title>Máy ước tính chi phí y tế</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@600;800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Bố cục: bàn khám hai cột — phiếu khai bên trái, kết quả và phần giải thích bên phải; bên dưới là thang tháo ngược. */
+:root {
+  --bg: #f3f6f5; --panel: #ffffff; --fg: #18252e; --muted: #5a6b72; --line: #d7e0dd;
+  --accent: #0e7468; --accent-soft: #d9efeb; --warn: #b4461a; --warn-soft: #f8e3d8; --neg: #3b6fb0;
+  --f-display: "Manrope", "Segoe UI", system-ui, sans-serif;
+  --f-body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --f-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #0e1517; --panel: #152024; --fg: #e2ebe8; --muted: #93a6a5; --line: #263538;
+  --accent: #3cc7b4; --accent-soft: #143a36; --warn: #f08a5d; --warn-soft: #3a2219; --neg: #7fa9e0; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #0e1517; --panel: #152024; --fg: #e2ebe8; --muted: #93a6a5; --line: #263538;
+  --accent: #3cc7b4; --accent-soft: #143a36; --warn: #f08a5d; --warn-soft: #3a2219; --neg: #7fa9e0; color-scheme: dark }
+
+body { background: var(--bg); color: var(--fg); font-family: var(--f-body); font-size: 15px; line-height: 1.55; }
+.wrap { max-width: 1080px; margin: 0 auto; padding-block: 28px 56px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: grid; gap: 28px; }
+h1, h2, h3 { font-family: var(--f-display); text-wrap: balance; margin: 0; line-height: 1.2; }
+h1 { font-size: clamp(1.6rem, 3.4vw, 2.3rem); font-weight: 800; }
+h2 { font-size: 1.25rem; font-weight: 800; }
+h3 { font-size: 1rem; font-weight: 600; }
+p { margin: 0; max-width: 65ch; }
+.eyebrow { font-size: .74rem; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); font-weight: 600; }
+.muted { color: var(--muted); }
+.num { font-family: var(--f-mono); font-variant-numeric: tabular-nums; }
+header { display: grid; gap: 8px; }
+
+.desk { display: grid; grid-template-columns: minmax(0, 340px) minmax(0, 1fr); gap: 20px; align-items: start; }
+@media (max-width: 820px) { .desk { grid-template-columns: minmax(0, 1fr); } }
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 20px; display: grid; gap: 16px; min-width: 0; }
+
+.field { display: grid; gap: 6px; }
+.field-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.field-head span:first-child { font-weight: 600; }
+input[type=range] { width: 100%; accent-color: var(--accent); }
+select { font: inherit; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel); color: var(--fg); }
+.seg { display: flex; gap: 6px; flex-wrap: wrap; }
+.seg button { font: inherit; padding: 7px 12px; border-radius: 8px; border: 1px solid var(--line); background: transparent; color: var(--fg); cursor: pointer; }
+.seg button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--panel); }
+.seg button:focus-visible, select:focus-visible, input:focus-visible, .ladder button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.bmi-band { font-size: .8rem; padding: 2px 8px; border-radius: 99px; background: var(--accent-soft); color: var(--accent); }
+.bmi-band.hi { background: var(--warn-soft); color: var(--warn); }
+
+.result { display: grid; gap: 4px; }
+.price { font-family: var(--f-display); font-weight: 800; font-size: clamp(2.2rem, 6vw, 3.2rem); line-height: 1; }
+.price small { font-size: .4em; font-weight: 600; color: var(--muted); margin-left: 6px; }
+
+.wf { display: grid; gap: 6px; }
+.wf-row { display: grid; grid-template-columns: minmax(0, 150px) minmax(0, 1fr) 92px; gap: 10px; align-items: center; font-size: .9rem; }
+.wf-track { position: relative; height: 18px; }
+.wf-bar { position: absolute; top: 0; height: 100%; border-radius: 3px; background: var(--accent); }
+.wf-bar.neg { background: var(--neg); }
+.wf-bar.big { background: var(--warn); }
+.wf-bar.total { background: var(--fg); }
+.wf-val { text-align: right; }
+.wf-row.total-row { border-top: 1px solid var(--line); padding-top: 6px; font-weight: 600; }
+
+.ladder { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+@media (max-width: 640px) { .ladder { grid-template-columns: minmax(0, 1fr); } }
+.ladder button { font: inherit; text-align: left; padding: 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--panel); color: var(--fg); cursor: pointer; display: grid; gap: 4px; }
+.ladder button[aria-pressed="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.ladder .mae { font-family: var(--f-mono); font-size: 1.25rem; font-weight: 500; }
+
+.chart-wrap { overflow-x: auto; }
+svg text { fill: var(--muted); font-family: var(--f-mono); font-size: 11px; }
+.legend { display: flex; gap: 16px; flex-wrap: wrap; font-size: .85rem; }
+.dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; vertical-align: -1px; }
+
+table { border-collapse: collapse; width: 100%; font-size: .88rem; }
+th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+th { color: var(--muted); font-weight: 500; }
+td.r, th.r { text-align: right; }
+.table-wrap { overflow-x: auto; }
+
+.layers { display: grid; gap: 12px; counter-reset: layer; }
+.layer { display: grid; grid-template-columns: 36px minmax(0, 1fr); gap: 12px; align-items: start; }
+.layer::before { counter-increment: layer; content: counter(layer); font-family: var(--f-display); font-weight: 800; color: var(--accent);
+  border: 1.5px solid var(--accent); border-radius: 50%; width: 30px; height: 30px; display: grid; place-items: center; }
+.layer div { display: grid; gap: 4px; }
+.note { font-size: .82rem; }
+@media (prefers-reduced-motion: no-preference) { .wf-bar { transition: left .25s ease, width .25s ease; } }
+</style>
+
+<div class="wrap">
+  <header>
+    <span class="eyebrow">Dự án 1 · Mô hình tuyến tính</span>
+    <h1>Máy ước tính chi phí y tế</h1>
+    <p class="muted">Nhập thông tin một người, máy đoán số tiền y tế bảo hiểm phải chi cho người đó trong một năm. Máy học từ <span class="num" id="n-train"></span> hồ sơ thật và được chấm trên <span class="num" id="n-test"></span> hồ sơ nó chưa từng thấy.</p>
+  </header>
+
+  <section class="desk" aria-label="Máy ước tính">
+    <form class="panel" id="form" autocomplete="off">
+      <h2>Hồ sơ</h2>
+      <div class="field">
+        <label class="field-head" for="age"><span>Tuổi</span><span class="num" id="age-v"></span></label>
+        <input type="range" id="age" min="18" max="64" value="45">
+      </div>
+      <div class="field">
+        <label class="field-head" for="bmi"><span>Chỉ số BMI</span><span><span class="bmi-band" id="bmi-band"></span> <span class="num" id="bmi-v"></span></span></label>
+        <input type="range" id="bmi" min="16" max="53" step="0.1" value="32">
+        <span class="note muted">BMI = cân nặng (kg) / chiều cao² (m). Từ 30 trở lên là béo phì.</span>
+      </div>
+      <div class="field">
+        <label class="field-head" for="children"><span>Số con được bảo hiểm</span><span class="num" id="children-v"></span></label>
+        <input type="range" id="children" min="0" max="5" value="1">
+      </div>
+      <div class="field">
+        <span class="field-head"><span>Hút thuốc</span></span>
+        <div class="seg" id="smoker" role="group" aria-label="Hút thuốc">
+          <button type="button" data-v="no" aria-pressed="false">Không</button>
+          <button type="button" data-v="yes" aria-pressed="true">Có</button>
+        </div>
+      </div>
+      <div class="field">
+        <span class="field-head"><span>Giới tính</span></span>
+        <div class="seg" id="sex" role="group" aria-label="Giới tính">
+          <button type="button" data-v="female" aria-pressed="true">Nữ</button>
+          <button type="button" data-v="male" aria-pressed="false">Nam</button>
+        </div>
+      </div>
+      <div class="field">
+        <label class="field-head" for="region"><span>Vùng sinh sống (Mỹ)</span></label>
+        <select id="region">
+          <option value="northeast">Đông Bắc</option>
+          <option value="northwest">Tây Bắc</option>
+          <option value="southeast" selected>Đông Nam</option>
+          <option value="southwest">Tây Nam</option>
+        </select>
+      </div>
+    </form>
+
+    <div class="panel">
+      <div class="result">
+        <span class="eyebrow" id="model-name"></span>
+        <div class="price num" id="price"></div>
+        <p class="muted" id="price-note"></p>
+      </div>
+      <div class="wf" id="wf" aria-label="Con số được cộng từ những phần nào"></div>
+      <p class="note muted" id="wf-note"></p>
+    </div>
+  </section>
+
+  <section class="panel" aria-labelledby="ladder-h">
+    <div style="display:grid;gap:6px">
+      <h2 id="ladder-h">Tháo ngược: bỏ dần từng lớp</h2>
+      <p class="muted">Bấm để thay "bộ não" của máy. Con số là sai số trung bình trên những người máy chưa từng thấy: đoán lệch bao nhiêu đô mỗi người.</p>
+    </div>
+    <div class="ladder" id="ladder"></div>
+    <div class="legend"><span><span class="dot" style="background:var(--warn)"></span>Người hút thuốc</span><span><span class="dot" style="background:var(--accent)"></span>Người không hút thuốc</span><span class="muted">Điểm càng sát đường chéo, máy đoán càng đúng.</span></div>
+    <div class="chart-wrap"><svg id="scatter" viewBox="0 0 640 380" width="100%" style="min-width:420px" role="img" aria-label="Chi phí thật so với chi phí máy đoán"></svg></div>
+  </section>
+
+  <section class="panel" aria-labelledby="similar-h">
+    <h2 id="similar-h">Người thật giống hồ sơ này</h2>
+    <p class="muted">Ba người trong nhóm chấm điểm (máy không học từ họ) có cùng tình trạng hút thuốc và tuổi, BMI gần nhất.</p>
+    <div class="table-wrap"><table id="similar"></table></div>
+  </section>
+
+  <section class="panel" aria-labelledby="layers-h">
+    <h2 id="layers-h">Các lớp để tháo, theo thứ tự</h2>
+    <div class="layers">
+      <div class="layer"><div><h3>Con số là một phép cộng</h3><p class="muted">Nhìn khung "con số được cộng từ đâu": giá = một khoản nền + mỗi đặc điểm góp một phần. Kéo tuổi, bật tắt hút thuốc và xem đúng một thanh thay đổi. Mô hình tuyến tính chỉ có vậy.</p></div></div>
+      <div class="layer"><div><h3>Mỗi phần = hệ số × giá trị</h3><p class="muted">Mỗi đặc điểm có một hệ số học được từ dữ liệu, ví dụ thêm một đứa con thì cộng thêm khoảng <span class="num" id="coef-child"></span> mỗi năm. Học là đi tìm bộ hệ số làm tổng bình phương sai số trên dữ liệu học nhỏ nhất.</p></div></div>
+      <div class="layer"><div><h3>Chấm điểm trên người chưa từng thấy</h3><p class="muted">Dữ liệu được chia sẵn: 80% để học, 20% để chấm. Chọn "Không học gì" trên thang ở trên: đoán ai cũng bằng mức trung bình thì lệch gần gấp bốn lần sản phẩm.</p></div></div>
+      <div class="layer"><div><h3>Đặc trưng do người tạo ra</h3><p class="muted">Chọn "Bản đơn giản": máy không biết "hút thuốc VÀ béo phì" nguy hiểm hơn nhiều so với từng yếu tố riêng lẻ, nên các điểm màu cam tách làm hai dải lệch khỏi đường chéo. Thêm hai đặc trưng (hút thuốc × béo phì, tuổi²) là đủ để kéo chúng về, mà mô hình vẫn là tuyến tính.</p></div></div>
+    </div>
+    <p class="note muted">Dữ liệu: Medical Cost Personal Dataset (1.338 hồ sơ ở Mỹ, đơn vị USD), từ sách <em>Machine Learning with R</em> của Brett Lantz, kho stedy/Machine-Learning-with-R-datasets trên GitHub. Mã huấn luyện: <span class="num">train.py</span> trong thư mục dự án.</p>
+  </section>
+</div>
+
+<script>
+const DATA = /*MODEL_JSON*/;
+
+const REGION_LABEL = { northeast: "Đông Bắc", northwest: "Tây Bắc", southeast: "Đông Nam", southwest: "Tây Nam" };
+const usd = v => (v < 0 ? "−$" : "$") + Math.round(Math.abs(v)).toLocaleString("en-US");
+
+function feats(p, version) {
+  const f = {
+    tuoi: p.age, bmi: p.bmi, so_con: p.children,
+    nam: p.sex === "male" ? 1 : 0, hut_thuoc: p.smoker === "yes" ? 1 : 0,
+    vung_tay_bac: p.region === "northwest" ? 1 : 0, vung_dong_nam: p.region === "southeast" ? 1 : 0, vung_tay_nam: p.region === "southwest" ? 1 : 0,
+  };
+  if (version === "v2") { f.hut_thuoc_x_beo_phi = f.hut_thuoc * (p.bmi >= 30 ? 1 : 0); f.tuoi_binh_phuong = p.age * p.age; }
+  return f;
+}
+function predict(p, key) {
+  if (key === "base") return DATA.baseline.guess;
+  const m = DATA.models[key], f = feats(p, key);
+  return Object.entries(m.coef).reduce((s, [n, c]) => s + c * f[n], m.intercept);
+}
+/* Gom các phần đóng góp thành nhóm dễ hiểu (tuổi và tuổi² gộp thành "Tuổi"; ba cột vùng gộp thành "Vùng"). */
+function parts(p, key) {
+  if (key === "base") return [];
+  const m = DATA.models[key], f = feats(p, key), c = n => (m.coef[n] || 0) * (f[n] || 0);
+  const out = [
+    ["Tuổi", c("tuoi") + c("tuoi_binh_phuong")],
+    ["BMI", c("bmi")],
+    ["Số con", c("so_con")],
+    ["Giới tính nam", c("nam")],
+    ["Vùng " + REGION_LABEL[p.region], c("vung_tay_bac") + c("vung_dong_nam") + c("vung_tay_nam")],
+    ["Hút thuốc", c("hut_thuoc")],
+  ];
+  if (key === "v2") out.push(["Hút thuốc + béo phì", c("hut_thuoc_x_beo_phi")]);
+  return out;
+}
+
+const MODELS = [
+  { key: "v2", name: "Sản phẩm", desc: "9 đặc trưng, gồm 2 đặc trưng tự tạo" },
+  { key: "v1", name: "Bản đơn giản", desc: "7 đặc trưng gốc, không có đặc trưng tự tạo" },
+  { key: "base", name: "Không học gì", desc: "Ai cũng đoán bằng mức trung bình" },
+];
+const pts = DATA.models.v2.test_points;
+const maeOf = key => pts.reduce((s, q) => s + Math.abs(predict(q, key) - q.actual), 0) / pts.length;
+const MAE = Object.fromEntries(MODELS.map(m => [m.key, maeOf(m.key)]));
+
+const state = { age: 45, bmi: 32, children: 1, smoker: "yes", sex: "female", region: "southeast", model: "v2" };
+const $ = id => document.getElementById(id);
+
+function bmiBand(b) { return b < 18.5 ? ["Thiếu cân", false] : b < 25 ? ["Bình thường", false] : b < 30 ? ["Thừa cân", false] : ["Béo phì", true]; }
+
+function renderForm() {
+  $("age-v").textContent = state.age + " tuổi";
+  $("bmi-v").textContent = state.bmi.toFixed(1);
+  const [band, hi] = bmiBand(state.bmi); $("bmi-band").textContent = band; $("bmi-band").classList.toggle("hi", hi);
+  $("children-v").textContent = state.children;
+  for (const g of ["smoker", "sex"]) for (const b of $(g).querySelectorAll("button")) b.setAttribute("aria-pressed", String(b.dataset.v === state[g]));
+}
+
+function renderResult() {
+  const key = state.model, m = MODELS.find(x => x.key === key), y = predict(state, key);
+  $("model-name").textContent = "Bộ não đang dùng: " + m.name;
+  $("price").innerHTML = usd(y) + "<small>/ năm</small>";
+  $("price-note").textContent = key === "base"
+    ? "Không nhìn hồ sơ: ai cũng nhận cùng một con số."
+    : "Với người mới, máy này lệch trung bình khoảng " + usd(MAE[key]) + " mỗi người.";
+  const wf = $("wf"); wf.innerHTML = "";
+  const intercept = key === "base" ? DATA.baseline.guess : DATA.models[key].intercept;
+  const rows = [[key === "base" ? "Mức trung bình" : "Khoản nền", intercept], ...parts(state, key)];
+  let run = 0; const spans = rows.map(([l, v]) => { const a = run; run += v; return [l, v, a, run]; });
+  const lo = Math.min(0, ...spans.map(s => Math.min(s[2], s[3]))), hi = Math.max(1, ...spans.map(s => Math.max(s[2], s[3])));
+  const pct = v => ((v - lo) / (hi - lo)) * 100;
+  const add = (label, val, a, b, cls) => {
+    const r = document.createElement("div"); r.className = "wf-row" + (cls === "total" ? " total-row" : "");
+    const left = pct(Math.min(a, b)), width = Math.max(.6, Math.abs(pct(b) - pct(a)));
+    r.innerHTML = `<span>${label}</span><span class="wf-track"><span class="wf-bar ${cls}" style="left:${left}%;width:${width}%"></span></span><span class="wf-val num">${cls === "total" ? usd(val) : (val >= 0 ? "+" : "") + usd(val)}</span>`;
+    wf.appendChild(r);
+  };
+  spans.forEach(([l, v, a, b], i) => add(l, v, a, b, i === 0 ? "" : v < 0 ? "neg" : v > 8000 ? "big" : ""));
+  add("Máy đoán", run, 0, run, "total");
+  $("wf-note").textContent = key === "base" ? "" : "Mỗi thanh là một phần được cộng thêm (xanh dương là phần bị trừ). Khoản nền có thể âm hoặc nhỏ: nó chỉ có nghĩa khi cộng với các phần còn lại.";
+}
+
+function renderLadder() {
+  const box = $("ladder"); box.innerHTML = "";
+  for (const m of MODELS) {
+    const b = document.createElement("button"); b.type = "button"; b.setAttribute("aria-pressed", String(state.model === m.key));
+    b.innerHTML = `<strong>${m.name}</strong><span class="muted note">${m.desc}</span><span class="mae">±${usd(MAE[m.key]).slice(1)}</span><span class="muted note">sai số trung bình mỗi người</span>`;
+    b.addEventListener("click", () => { state.model = m.key; renderAll(); });
+    box.appendChild(b);
+  }
+}
+
+function renderScatter() {
+  const svg = $("scatter"), W = 640, H = 380, L = 64, R = 16, T = 14, B = 44, max = 65000;
+  const x = v => L + (v / max) * (W - L - R), y = v => H - B - (Math.max(-5000, v) / max) * (H - T - B);
+  const css = getComputedStyle(document.documentElement), col = n => css.getPropertyValue(n).trim();
+  let s = "";
+  for (let t = 0; t <= max; t += 10000) {
+    s += `<line x1="${x(t)}" x2="${x(t)}" y1="${T}" y2="${H - B}" stroke="${col("--line")}" stroke-width="1"/>`;
+    s += `<line x1="${L}" x2="${W - R}" y1="${y(t)}" y2="${y(t)}" stroke="${col("--line")}" stroke-width="1"/>`;
+    s += `<text x="${x(t)}" y="${H - B + 16}" text-anchor="middle">${t / 1000}k</text>`;
+    s += `<text x="${L - 8}" y="${y(t) + 4}" text-anchor="end">${t / 1000}k</text>`;
+  }
+  s += `<line x1="${x(0)}" y1="${y(0)}" x2="${x(max)}" y2="${y(max)}" stroke="${col("--fg")}" stroke-width="1.2" stroke-dasharray="4 4"/>`;
+  for (const q of pts) {
+    const p = predict(q, state.model);
+    s += `<circle cx="${x(q.actual)}" cy="${y(p)}" r="3.2" fill="${q.smoker === "yes" ? col("--warn") : col("--accent")}" fill-opacity="0.75"/>`;
+  }
+  s += `<text x="${(L + W - R) / 2}" y="${H - 8}" text-anchor="middle">Chi phí thật (USD/năm)</text>`;
+  s += `<text transform="translate(14 ${(T + H - B) / 2}) rotate(-90)" text-anchor="middle">Máy đoán</text>`;
+  svg.innerHTML = s;
+}
+
+function renderSimilar() {
+  const near = pts.filter(q => q.smoker === state.smoker)
+    .map(q => [q, Math.abs(q.age - state.age) / 10 + Math.abs(q.bmi - state.bmi) / 4])
+    .sort((a, b) => a[1] - b[1]).slice(0, 3).map(a => a[0]);
+  $("similar").innerHTML = `<thead><tr><th>Tuổi</th><th>BMI</th><th>Con</th><th>Giới</th><th>Vùng</th><th class="r">Chi phí thật</th><th class="r">Máy đoán</th><th class="r">Lệch</th></tr></thead><tbody>` +
+    near.map(q => { const p = predict(q, state.model); return `<tr><td class="num">${q.age}</td><td class="num">${q.bmi.toFixed(1)}</td><td class="num">${q.children}</td><td>${q.sex === "male" ? "Nam" : "Nữ"}</td><td>${REGION_LABEL[q.region]}</td><td class="r num">${usd(q.actual)}</td><td class="r num">${usd(p)}</td><td class="r num">${(p - q.actual >= 0 ? "+" : "") + usd(p - q.actual)}</td></tr>`; }).join("") + "</tbody>";
+}
+
+function renderAll() { renderForm(); renderResult(); renderLadder(); renderScatter(); renderSimilar(); }
+
+for (const id of ["age", "bmi", "children"]) $(id).addEventListener("input", e => { state[id] = Number(e.target.value); renderAll(); });
+$("region").addEventListener("change", e => { state.region = e.target.value; renderAll(); });
+for (const g of ["smoker", "sex"]) $(g).addEventListener("click", e => { const b = e.target.closest("button"); if (b) { state[g] = b.dataset.v; renderAll(); } });
+$("form").addEventListener("submit", e => e.preventDefault());
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", renderScatter);
+new MutationObserver(renderScatter).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+
+$("n-train").textContent = DATA.dataset.train.toLocaleString("vi-VN");
+$("n-test").textContent = DATA.dataset.test.toLocaleString("vi-VN");
+$("coef-child").textContent = usd(DATA.models.v2.coef.so_con);
+renderAll();
+</script>

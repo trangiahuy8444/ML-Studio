@@ -1,0 +1,312 @@
+<title>Máy ước tính chi phí y tế</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@600;800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Bố cục: bàn khám hai cột — phiếu khai bên trái, kết quả và phần giải thích bên phải; bên dưới là thang tháo ngược. */
+:root {
+  --bg: #f3f6f5; --panel: #ffffff; --fg: #18252e; --muted: #5a6b72; --line: #d7e0dd;
+  --accent: #0e7468; --accent-soft: #d9efeb; --warn: #b4461a; --warn-soft: #f8e3d8; --neg: #3b6fb0;
+  --f-display: "Manrope", "Segoe UI", system-ui, sans-serif;
+  --f-body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --f-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #0e1517; --panel: #152024; --fg: #e2ebe8; --muted: #93a6a5; --line: #263538;
+  --accent: #3cc7b4; --accent-soft: #143a36; --warn: #f08a5d; --warn-soft: #3a2219; --neg: #7fa9e0; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #0e1517; --panel: #152024; --fg: #e2ebe8; --muted: #93a6a5; --line: #263538;
+  --accent: #3cc7b4; --accent-soft: #143a36; --warn: #f08a5d; --warn-soft: #3a2219; --neg: #7fa9e0; color-scheme: dark }
+
+body { background: var(--bg); color: var(--fg); font-family: var(--f-body); font-size: 15px; line-height: 1.55; }
+.wrap { max-width: 1080px; margin: 0 auto; padding-block: 28px 56px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: grid; gap: 28px; }
+h1, h2, h3 { font-family: var(--f-display); text-wrap: balance; margin: 0; line-height: 1.2; }
+h1 { font-size: clamp(1.6rem, 3.4vw, 2.3rem); font-weight: 800; }
+h2 { font-size: 1.25rem; font-weight: 800; }
+h3 { font-size: 1rem; font-weight: 600; }
+p { margin: 0; max-width: 65ch; }
+.eyebrow { font-size: .74rem; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); font-weight: 600; }
+.muted { color: var(--muted); }
+.num { font-family: var(--f-mono); font-variant-numeric: tabular-nums; }
+header { display: grid; gap: 8px; }
+
+.desk { display: grid; grid-template-columns: minmax(0, 340px) minmax(0, 1fr); gap: 20px; align-items: start; }
+@media (max-width: 820px) { .desk { grid-template-columns: minmax(0, 1fr); } }
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 20px; display: grid; gap: 16px; min-width: 0; }
+
+.field { display: grid; gap: 6px; }
+.field-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.field-head span:first-child { font-weight: 600; }
+input[type=range] { width: 100%; accent-color: var(--accent); }
+select { font: inherit; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel); color: var(--fg); }
+.seg { display: flex; gap: 6px; flex-wrap: wrap; }
+.seg button { font: inherit; padding: 7px 12px; border-radius: 8px; border: 1px solid var(--line); background: transparent; color: var(--fg); cursor: pointer; }
+.seg button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--panel); }
+.seg button:focus-visible, select:focus-visible, input:focus-visible, .ladder button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.bmi-band { font-size: .8rem; padding: 2px 8px; border-radius: 99px; background: var(--accent-soft); color: var(--accent); }
+.bmi-band.hi { background: var(--warn-soft); color: var(--warn); }
+
+.result { display: grid; gap: 4px; }
+.price { font-family: var(--f-display); font-weight: 800; font-size: clamp(2.2rem, 6vw, 3.2rem); line-height: 1; }
+.price small { font-size: .4em; font-weight: 600; color: var(--muted); margin-left: 6px; }
+
+.wf { display: grid; gap: 6px; }
+.wf-row { display: grid; grid-template-columns: minmax(0, 150px) minmax(0, 1fr) 92px; gap: 10px; align-items: center; font-size: .9rem; }
+.wf-track { position: relative; height: 18px; }
+.wf-bar { position: absolute; top: 0; height: 100%; border-radius: 3px; background: var(--accent); }
+.wf-bar.neg { background: var(--neg); }
+.wf-bar.big { background: var(--warn); }
+.wf-bar.total { background: var(--fg); }
+.wf-val { text-align: right; }
+.wf-row.total-row { border-top: 1px solid var(--line); padding-top: 6px; font-weight: 600; }
+
+.ladder { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+@media (max-width: 640px) { .ladder { grid-template-columns: minmax(0, 1fr); } }
+.ladder button { font: inherit; text-align: left; padding: 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--panel); color: var(--fg); cursor: pointer; display: grid; gap: 4px; }
+.ladder button[aria-pressed="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.ladder .mae { font-family: var(--f-mono); font-size: 1.25rem; font-weight: 500; }
+
+.chart-wrap { overflow-x: auto; }
+svg text { fill: var(--muted); font-family: var(--f-mono); font-size: 11px; }
+.legend { display: flex; gap: 16px; flex-wrap: wrap; font-size: .85rem; }
+.dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; vertical-align: -1px; }
+
+table { border-collapse: collapse; width: 100%; font-size: .88rem; }
+th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+th { color: var(--muted); font-weight: 500; }
+td.r, th.r { text-align: right; }
+.table-wrap { overflow-x: auto; }
+
+.layers { display: grid; gap: 12px; counter-reset: layer; }
+.layer { display: grid; grid-template-columns: 36px minmax(0, 1fr); gap: 12px; align-items: start; }
+.layer::before { counter-increment: layer; content: counter(layer); font-family: var(--f-display); font-weight: 800; color: var(--accent);
+  border: 1.5px solid var(--accent); border-radius: 50%; width: 30px; height: 30px; display: grid; place-items: center; }
+.layer div { display: grid; gap: 4px; }
+.note { font-size: .82rem; }
+@media (prefers-reduced-motion: no-preference) { .wf-bar { transition: left .25s ease, width .25s ease; } }
+</style>
+
+<div class="wrap">
+  <header>
+    <span class="eyebrow">Dự án 1 · Mô hình tuyến tính</span>
+    <h1>Máy ước tính chi phí y tế</h1>
+    <p class="muted">Nhập thông tin một người, máy đoán số tiền y tế bảo hiểm phải chi cho người đó trong một năm. Máy học từ <span class="num" id="n-train"></span> hồ sơ thật và được chấm trên <span class="num" id="n-test"></span> hồ sơ nó chưa từng thấy.</p>
+  </header>
+
+  <section class="desk" aria-label="Máy ước tính">
+    <form class="panel" id="form" autocomplete="off">
+      <h2>Hồ sơ</h2>
+      <div class="field">
+        <label class="field-head" for="age"><span>Tuổi</span><span class="num" id="age-v"></span></label>
+        <input type="range" id="age" min="18" max="64" value="45">
+      </div>
+      <div class="field">
+        <label class="field-head" for="bmi"><span>Chỉ số BMI</span><span><span class="bmi-band" id="bmi-band"></span> <span class="num" id="bmi-v"></span></span></label>
+        <input type="range" id="bmi" min="16" max="53" step="0.1" value="32">
+        <span class="note muted">BMI = cân nặng (kg) / chiều cao² (m). Từ 30 trở lên là béo phì.</span>
+      </div>
+      <div class="field">
+        <label class="field-head" for="children"><span>Số con được bảo hiểm</span><span class="num" id="children-v"></span></label>
+        <input type="range" id="children" min="0" max="5" value="1">
+      </div>
+      <div class="field">
+        <span class="field-head"><span>Hút thuốc</span></span>
+        <div class="seg" id="smoker" role="group" aria-label="Hút thuốc">
+          <button type="button" data-v="no" aria-pressed="false">Không</button>
+          <button type="button" data-v="yes" aria-pressed="true">Có</button>
+        </div>
+      </div>
+      <div class="field">
+        <span class="field-head"><span>Giới tính</span></span>
+        <div class="seg" id="sex" role="group" aria-label="Giới tính">
+          <button type="button" data-v="female" aria-pressed="true">Nữ</button>
+          <button type="button" data-v="male" aria-pressed="false">Nam</button>
+        </div>
+      </div>
+      <div class="field">
+        <label class="field-head" for="region"><span>Vùng sinh sống (Mỹ)</span></label>
+        <select id="region">
+          <option value="northeast">Đông Bắc</option>
+          <option value="northwest">Tây Bắc</option>
+          <option value="southeast" selected>Đông Nam</option>
+          <option value="southwest">Tây Nam</option>
+        </select>
+      </div>
+    </form>
+
+    <div class="panel">
+      <div class="result">
+        <span class="eyebrow" id="model-name"></span>
+        <div class="price num" id="price"></div>
+        <p class="muted" id="price-note"></p>
+      </div>
+      <div class="wf" id="wf" aria-label="Con số được cộng từ những phần nào"></div>
+      <p class="note muted" id="wf-note"></p>
+    </div>
+  </section>
+
+  <section class="panel" aria-labelledby="ladder-h">
+    <div style="display:grid;gap:6px">
+      <h2 id="ladder-h">Tháo ngược: bỏ dần từng lớp</h2>
+      <p class="muted">Bấm để thay "bộ não" của máy. Con số là sai số trung bình trên những người máy chưa từng thấy: đoán lệch bao nhiêu đô mỗi người.</p>
+    </div>
+    <div class="ladder" id="ladder"></div>
+    <div class="legend"><span><span class="dot" style="background:var(--warn)"></span>Người hút thuốc</span><span><span class="dot" style="background:var(--accent)"></span>Người không hút thuốc</span><span class="muted">Điểm càng sát đường chéo, máy đoán càng đúng.</span></div>
+    <div class="chart-wrap"><svg id="scatter" viewBox="0 0 640 380" width="100%" style="min-width:420px" role="img" aria-label="Chi phí thật so với chi phí máy đoán"></svg></div>
+  </section>
+
+  <section class="panel" aria-labelledby="similar-h">
+    <h2 id="similar-h">Người thật giống hồ sơ này</h2>
+    <p class="muted">Ba người trong nhóm chấm điểm (máy không học từ họ) có cùng tình trạng hút thuốc và tuổi, BMI gần nhất.</p>
+    <div class="table-wrap"><table id="similar"></table></div>
+  </section>
+
+  <section class="panel" aria-labelledby="layers-h">
+    <h2 id="layers-h">Các lớp để tháo, theo thứ tự</h2>
+    <div class="layers">
+      <div class="layer"><div><h3>Con số là một phép cộng</h3><p class="muted">Nhìn khung "con số được cộng từ đâu": giá = một khoản nền + mỗi đặc điểm góp một phần. Kéo tuổi, bật tắt hút thuốc và xem đúng một thanh thay đổi. Mô hình tuyến tính chỉ có vậy.</p></div></div>
+      <div class="layer"><div><h3>Mỗi phần = hệ số × giá trị</h3><p class="muted">Mỗi đặc điểm có một hệ số học được từ dữ liệu, ví dụ thêm một đứa con thì cộng thêm khoảng <span class="num" id="coef-child"></span> mỗi năm. Học là đi tìm bộ hệ số làm tổng bình phương sai số trên dữ liệu học nhỏ nhất.</p></div></div>
+      <div class="layer"><div><h3>Chấm điểm trên người chưa từng thấy</h3><p class="muted">Dữ liệu được chia sẵn: 80% để học, 20% để chấm. Chọn "Không học gì" trên thang ở trên: đoán ai cũng bằng mức trung bình thì lệch gần gấp bốn lần sản phẩm.</p></div></div>
+      <div class="layer"><div><h3>Đặc trưng do người tạo ra</h3><p class="muted">Chọn "Bản đơn giản": máy không biết "hút thuốc VÀ béo phì" nguy hiểm hơn nhiều so với từng yếu tố riêng lẻ, nên các điểm màu cam tách làm hai dải lệch khỏi đường chéo. Thêm hai đặc trưng (hút thuốc × béo phì, tuổi²) là đủ để kéo chúng về, mà mô hình vẫn là tuyến tính.</p></div></div>
+    </div>
+    <p class="note muted">Dữ liệu: Medical Cost Personal Dataset (1.338 hồ sơ ở Mỹ, đơn vị USD), từ sách <em>Machine Learning with R</em> của Brett Lantz, kho stedy/Machine-Learning-with-R-datasets trên GitHub. Mã huấn luyện: <span class="num">train.py</span> trong thư mục dự án.</p>
+  </section>
+</div>
+
+<script>
+const DATA = {"dataset": {"name": "Medical Cost Personal Dataset (insurance.csv)", "source": "https://github.com/stedy/Machine-Learning-with-R-datasets (Lantz, Machine Learning with R)", "rows": 1338, "train": 1070, "test": 268, "seed": 42, "target": "charges — chi phí y tế được bảo hiểm chi trả trong một năm (USD)"}, "baseline": {"guess": 13344.773257962617, "test": {"mae": 8321.959754645663, "rmse": 11183.935133665449, "r2": -0.0011028224280873467}}, "models": {"v1": {"intercept": -12848.76048597183, "coef": {"tuoi": 262.0617068873834, "bmi": 363.7775223263269, "so_con": 485.97045876375194, "nam": -86.67081731879651, "hut_thuoc": 23801.017826787178, "vung_tay_bac": -262.2028232673629, "vung_dong_nam": -1083.9897369636737, "vung_tay_nam": -1022.8142242314847}, "train": {"mae": 4304.805238647671, "rmse": 6167.683592892641, "r2": 0.7496116760176281}, "test": {"mae": 3954.516971234273, "rmse": 5526.333795900241, "r2": 0.7555648640141296}, "sklearn_max_coef_diff": 5.820766091346741e-11}, "v2": {"intercept": 1620.9169479086681, "coef": {"tuoi": -62.0380996486186, "bmi": 71.45189045299973, "so_con": 685.5472980492655, "nam": -517.5361979974188, "hut_thuoc": 13807.753197203927, "vung_tay_bac": -356.3394308052141, "vung_dong_nam": -797.4999288579023, "vung_tay_nam": -1401.983920412398, "hut_thuoc_x_beo_phi": 19273.88359177525, "tuoi_binh_phuong": 4.162085155669248}, "train": {"mae": 2534.724900986263, "rmse": 4577.136145912398, "r2": 0.8621021285922765}, "test": {"mae": 2260.2696598755165, "rmse": 3832.991275368913, "r2": 0.8824114410303634}, "sklearn_max_coef_diff": 2.1827872842550278e-11, "test_points": [{"age": 26, "sex": "male", "bmi": 35.42, "children": 0, "smoker": "no", "region": "southeast", "actual": 2322.62, "pred": 4037.29}, {"age": 57, "sex": "female", "bmi": 31.16, "children": 0, "smoker": "yes", "region": "northwest", "actual": 43578.94, "pred": 46559.1}, {"age": 29, "sex": "male", "bmi": 32.11, "children": 2, "smoker": "no", "region": "northwest", "actual": 4433.92, "pred": 6113.66}, {"age": 52, "sex": "female", "bmi": 18.335, "children": 0, "smoker": "no", "region": "northwest", "actual": 9991.04, "pred": 10602.95}, {"age": 40, "sex": "male", "bmi": 32.3, "children": 2, "smoker": "no", "region": "northwest", "actual": 6986.7, "pred": 8603.84}, {"age": 25, "sex": "female", "bmi": 34.485, "children": 0, "smoker": "no", "region": "northwest", "actual": 3021.81, "pred": 4778.95}, {"age": 55, "sex": "male", "bmi": 37.3, "children": 0, "smoker": "no", "region": "southwest", "actual": 20630.28, "pred": 11544.76}, {"age": 35, "sex": "male", "bmi": 27.61, "children": 1, "smoker": "no", "region": "southeast", "actual": 4747.05, "pred": 5891.44}, {"age": 60, "sex": "male", "bmi": 24.32, "children": 1, "smoker": "no", "region": "northwest", "actual": 13112.6, "pred": 14431.52}, {"age": 39, "sex": "female", "bmi": 34.1, "children": 3, "smoker": "no", "region": "southwest", "actual": 7418.52, "pred": 8623.13}, {"age": 42, "sex": "female", "bmi": 29.0, "children": 1, "smoker": "no", "region": "southwest", "actual": 7050.64, "pred": 7712.9}, {"age": 30, "sex": "male", "bmi": 38.83, "children": 1, "smoker": "no", "region": "southeast", "actual": 18963.17, "pred": 5650.64}, {"age": 20, "sex": "male", "bmi": 32.395, "children": 1, "smoker": "no", "region": "northwest", "actual": 2362.23, "pred": 4171.34}, {"age": 33, "sex": "female", "bmi": 38.9, "children": 3, "smoker": "no", "region": "southwest", "actual": 5972.38, "pred": 7540.31}, {"age": 34, "sex": "male", "bmi": 25.3, "children": 2, "smoker": "yes", "region": "southeast", "actual": 18972.49, "pred": 19994.54}, {"age": 60, "sex": "male", "bmi": 36.955, "children": 0, "smoker": "no", "region": "northeast", "actual": 12741.17, "pred": 15005.11}, {"age": 23, "sex": "female", "bmi": 28.0, "children": 0, "smoker": "no", "region": "southwest", "actual": 13126.68, "pred": 2994.45}, {"age": 38, "sex": "female", "bmi": 19.95, "children": 2, "smoker": "no", "region": "northeast", "actual": 7133.9, "pred": 8070.08}, {"age": 31, "sex": "male", "bmi": 26.885, "children": 1, "smoker": "no", "region": "northeast", "actual": 4441.21, "pred": 5786.49}, {"age": 58, "sex": "female", "bmi": 28.215, "children": 0, "smoker": "no", "region": "northwest", "actual": 12224.35, "pred": 13683.64}, {"age": 28, "sex": "female", "bmi": 27.5, "children": 2, "smoker": "no", "region": "southwest", "actual": 20177.67, "pred": 5080.96}, {"age": 22, "sex": "female", "bmi": 27.1, "children": 0, "smoker": "no", "region": "southwest", "actual": 2154.36, "pred": 2804.89}, {"age": 55, "sex": "male", "bmi": 32.775, "children": 0, "smoker": "no", "region": "northwest", "actual": 10601.63, "pred": 12267.09}, {"age": 47, "sex": "female", "bmi": 24.1, "children": 1, "smoker": "no", "region": "southwest", "actual": 26236.58, "pred": 8904.73}, {"age": 36, "sex": "male", "bmi": 28.025, "children": 1, "smoker": "yes", "region": "northeast", "actual": 20773.63, "pred": 20759.81}, {"age": 42, "sex": "female", "bmi": 36.195, "children": 1, "smoker": "no", "region": "northwest", "actual": 7443.64, "pred": 9272.64}, {"age": 41, "sex": "male", "bmi": 30.59, "children": 2, "smoker": "no", "region": "northwest", "actual": 7256.72, "pred": 8756.75}, {"age": 61, "sex": "male", "bmi": 23.655, "children": 0, "smoker": "no", "region": "northeast", "actual": 13129.6, "pred": 14496.37}, {"age": 60, "sex": "female", "bmi": 36.005, "children": 0, "smoker": "no", "region": "northeast", "actual": 13228.85, "pred": 15454.76}, {"age": 50, "sex": "female", "bmi": 46.09, "children": 1, "smoker": "no", "region": "southeast", "actual": 9549.57, "pred": 12105.49}, {"age": 48, "sex": "female", "bmi": 27.93, "children": 4, "smoker": "no", "region": "northwest", "actual": 11015.17, "pred": 12614.03}, {"age": 41, "sex": "female", "bmi": 33.06, "children": 2, "smoker": "no", "region": "northwest", "actual": 7749.16, "pred": 9450.77}, {"age": 59, "sex": "female", "bmi": 32.1, "children": 3, "smoker": "no", "region": "southwest", "actual": 14007.22, "pred": 15397.15}, {"age": 18, "sex": "female", "bmi": 33.155, "children": 0, "smoker": "no", "region": "northeast", "actual": 2207.7, "pred": 4221.73}, {"age": 22, "sex": "male", "bmi": 37.62, "children": 1, "smoker": "yes", "region": "southeast", "actual": 37165.16, "pred": 37410.7}, {"age": 62, "sex": "female", "bmi": 39.16, "children": 0, "smoker": "no", "region": "southeast", "actual": 13470.8, "pred": 15774.17}, {"age": 19, "sex": "male", "bmi": 29.07, "children": 0, "smoker": "yes", "region": "northwest", "actual": 17352.68, "pred": 16955.69}, {"age": 29, "sex": "male", "bmi": 37.29, "children": 2, "smoker": "no", "region": "southeast", "actual": 4058.12, "pred": 6042.63}, {"age": 52, "sex": "female", "bmi": 33.3, "children": 2, "smoker": "no", "region": "southwest", "actual": 10806.84, "pred": 11997.67}, {"age": 34, "sex": "male", "bmi": 22.42, "children": 2, "smoker": "no", "region": "northeast", "actual": 27375.9, "pred": 6778.5}, {"age": 22, "sex": "male", "bmi": 35.6, "children": 0, "smoker": "yes", "region": "southwest", "actual": 35585.58, "pred": 35976.33}, {"age": 30, "sex": "female", "bmi": 32.4, "children": 1, "smoker": "no", "region": "southwest", "actual": 4149.74, "pred": 5104.26}, {"age": 37, "sex": "female", "bmi": 47.6, "children": 2, "smoker": "yes", "region": "southwest", "actual": 46113.51, "pred": 41475.26}, {"age": 32, "sex": "female", "bmi": 41.1, "children": 0, "smoker": "no", "region": "southwest", "actual": 3989.84, "pred": 5432.36}, {"age": 27, "sex": "female", "bmi": 30.4, "children": 3, "smoker": "no", "region": "northwest", "actual": 18804.75, "pred": 6852.49}, {"age": 27, "sex": "female", "bmi": 20.045, "children": 3, "smoker": "yes", "region": "northwest", "actual": 16420.49, "pred": 19920.36}, {"age": 60, "sex": "female", "bmi": 24.53, "children": 0, "smoker": "no", "region": "southeast", "actual": 12629.9, "pred": 13837.35}, {"age": 19, "sex": "male", "bmi": 20.9, "children": 1, "smoker": "no", "region": "southwest", "actual": 1832.09, "pred": 2204.08}, {"age": 26, "sex": "male", "bmi": 27.265, "children": 3, "smoker": "no", "region": "northeast", "actual": 4661.29, "pred": 6308.74}, {"age": 19, "sex": "male", "bmi": 30.4, "children": 0, "smoker": "no", "region": "southwest", "actual": 1256.3, "pred": 2197.32}, {"age": 51, "sex": "male", "bmi": 31.635, "children": 0, "smoker": "no", "region": "northwest", "actual": 9174.14, "pred": 10669.06}, {"age": 25, "sex": "male", "bmi": 35.625, "children": 0, "smoker": "no", "region": "northwest", "actual": 2534.39, "pred": 4342.87}, {"age": 21, "sex": "female", "bmi": 33.63, "children": 2, "smoker": "no", "region": "northwest", "actual": 3579.83, "pred": 5571.28}, {"age": 35, "sex": "male", "bmi": 24.13, "children": 1, "smoker": "no", "region": "northwest", "actual": 5125.22, "pred": 6083.94}, {"age": 57, "sex": "female", "bmi": 23.18, "children": 0, "smoker": "no", "region": "northwest", "actual": 11830.61, "pred": 12907.28}, {"age": 56, "sex": "male", "bmi": 25.935, "children": 0, "smoker": "no", "region": "northeast", "actual": 11165.42, "pred": 12534.65}, {"age": 61, "sex": "male", "bmi": 35.86, "children": 0, "smoker": "yes", "region": "southeast", "actual": 46599.11, "pred": 47652.58}, {"age": 42, "sex": "female", "bmi": 32.87, "children": 0, "smoker": "no", "region": "northeast", "actual": 7050.02, "pred": 8705.86}, {"age": 37, "sex": "female", "bmi": 29.5, "children": 2, "smoker": "no", "region": "southwest", "actual": 6311.95, "pred": 7100.34}, {"age": 27, "sex": "male", "bmi": 45.9, "children": 2, "smoker": "no", "region": "southwest", "actual": 3693.43, "pred": 5711.26}, {"age": 60, "sex": "male", "bmi": 28.9, "children": 0, "smoker": "no", "region": "southwest", "actual": 12146.97, "pred": 13027.58}, {"age": 48, "sex": "female", "bmi": 41.23, "children": 4, "smoker": "no", "region": "northwest", "actual": 11033.66, "pred": 13564.34}, {"age": 46, "sex": "male", "bmi": 33.44, "children": 1, "smoker": "no", "region": "northeast", "actual": 8334.59, "pred": 10131.5}, {"age": 57, "sex": "female", "bmi": 28.785, "children": 4, "smoker": "no", "region": "northeast", "actual": 14394.4, "pred": 16406.29}, {"age": 54, "sex": "male", "bmi": 30.8, "children": 1, "smoker": "yes", "region": "southeast", "actual": 41999.52, "pred": 45060.37}, {"age": 54, "sex": "female", "bmi": 27.645, "children": 1, "smoker": "no", "region": "northwest", "actual": 11305.93, "pred": 12712.0}, {"age": 46, "sex": "male", "bmi": 30.495, "children": 3, "smoker": "yes", "region": "northwest", "actual": 40720.55, "pred": 44017.47}, {"age": 62, "sex": "male", "bmi": 26.695, "children": 0, "smoker": "yes", "region": "northeast", "actual": 28101.33, "pred": 28971.24}, {"age": 34, "sex": "female", "bmi": 31.92, "children": 1, "smoker": "yes", "region": "northeast", "actual": 37701.88, "pred": 40370.92}, {"age": 18, "sex": "female", "bmi": 25.08, "children": 0, "smoker": "no", "region": "northeast", "actual": 2196.47, "pred": 3644.76}, {"age": 50, "sex": "male", "bmi": 37.07, "children": 1, "smoker": "no", "region": "southeast", "actual": 9048.03, "pred": 10943.46}, {"age": 43, "sex": "male", "bmi": 27.36, "children": 3, "smoker": "no", "region": "northeast", "actual": 8606.22, "pred": 10143.0}, {"age": 23, "sex": "female", "bmi": 32.78, "children": 2, "smoker": "yes", "region": "southeast", "actual": 36021.01, "pred": 38393.21}, {"age": 33, "sex": "male", "bmi": 24.605, "children": 2, "smoker": "no", "region": "northwest", "actual": 5257.51, "pred": 6361.46}, {"age": 42, "sex": "male", "bmi": 24.86, "children": 0, "smoker": "no", "region": "southeast", "actual": 5966.89, "pred": 6818.49}, {"age": 30, "sex": "female", "bmi": 19.95, "children": 3, "smoker": "no", "region": "northwest", "actual": 5693.43, "pred": 6631.42}, {"age": 61, "sex": "female", "bmi": 35.91, "children": 0, "smoker": "no", "region": "northeast", "actual": 13635.64, "pred": 15889.55}, {"age": 33, "sex": "female", "bmi": 28.27, "children": 1, "smoker": "no", "region": "southeast", "actual": 4779.6, "pred": 6014.16}, {"age": 20, "sex": "female", "bmi": 30.59, "children": 0, "smoker": "no", "region": "northeast", "actual": 2459.72, "pred": 4230.7}, {"age": 61, "sex": "female", "bmi": 28.2, "children": 0, "smoker": "no", "region": "southwest", "actual": 13041.92, "pred": 13936.67}, {"age": 54, "sex": "female", "bmi": 31.9, "children": 3, "smoker": "no", "region": "southeast", "actual": 27322.73, "pred": 13945.96}, {"age": 61, "sex": "female", "bmi": 22.04, "children": 0, "smoker": "no", "region": "northeast", "actual": 13616.36, "pred": 14898.51}, {"age": 59, "sex": "female", "bmi": 31.35, "children": 0, "smoker": "no", "region": "northwest", "actual": 12622.18, "pred": 14332.56}, {"age": 25, "sex": "female", "bmi": 30.3, "children": 0, "smoker": "no", "region": "southwest", "actual": 2632.99, "pred": 3434.28}, {"age": 44, "sex": "female", "bmi": 29.81, "children": 2, "smoker": "no", "region": "southeast", "actual": 8219.2, "pred": 9652.61}, {"age": 52, "sex": "female", "bmi": 37.4, "children": 0, "smoker": "no", "region": "southwest", "actual": 9634.54, "pred": 10919.53}, {"age": 49, "sex": "male", "bmi": 36.85, "children": 0, "smoker": "no", "region": "southeast", "actual": 8125.78, "pred": 9892.18}, {"age": 63, "sex": "female", "bmi": 36.3, "children": 0, "smoker": "no", "region": "southeast", "actual": 13887.2, "pred": 16028.04}, {"age": 59, "sex": "female", "bmi": 26.505, "children": 0, "smoker": "no", "region": "northeast", "actual": 12815.44, "pred": 14342.72}, {"age": 30, "sex": "female", "bmi": 30.9, "children": 3, "smoker": "no", "region": "southwest", "actual": 5325.65, "pred": 6368.17}, {"age": 47, "sex": "female", "bmi": 45.32, "children": 1, "smoker": "no", "region": "southeast", "actual": 8569.86, "pred": 11025.42}, {"age": 61, "sex": "male", "bmi": 28.31, "children": 1, "smoker": "yes", "region": "northwest", "actual": 28868.66, "pred": 28965.94}, {"age": 40, "sex": "female", "bmi": 29.6, "children": 0, "smoker": "no", "region": "southwest", "actual": 5910.94, "pred": 6511.72}, {"age": 36, "sex": "male", "bmi": 28.595, "children": 3, "smoker": "no", "region": "northwest", "actual": 6548.2, "pred": 8007.54}, {"age": 43, "sex": "female", "bmi": 26.7, "children": 2, "smoker": "yes", "region": "southwest", "actual": 22478.6, "pred": 22333.6}, {"age": 50, "sex": "female", "bmi": 31.6, "children": 2, "smoker": "no", "region": "southwest", "actual": 10118.42, "pred": 11151.22}, {"age": 56, "sex": "male", "bmi": 31.79, "children": 2, "smoker": "yes", "region": "southeast", "actual": 43813.87, "pred": 46608.23}, {"age": 52, "sex": "male", "bmi": 26.4, "children": 3, "smoker": "no", "region": "southeast", "actual": 25992.82, "pred": 12277.15}, {"age": 50, "sex": "male", "bmi": 25.365, "children": 2, "smoker": "no", "region": "northwest", "actual": 30284.64, "pred": 11233.82}, {"age": 64, "sex": "male", "bmi": 33.88, "children": 0, "smoker": "yes", "region": "southeast", "actual": 46889.26, "pred": 48885.77}, {"age": 58, "sex": "female", "bmi": 36.48, "children": 0, "smoker": "no", "region": "northwest", "actual": 12235.84, "pred": 14274.19}, {"age": 58, "sex": "male", "bmi": 28.595, "children": 0, "smoker": "no", "region": "northwest", "actual": 11735.88, "pred": 13193.25}, {"age": 53, "sex": "male", "bmi": 28.6, "children": 3, "smoker": "no", "region": "southwest", "actual": 11253.42, "pred": 12204.84}, {"age": 63, "sex": "female", "bmi": 21.66, "children": 0, "smoker": "no", "region": "northeast", "actual": 14449.85, "pred": 15779.48}, {"age": 33, "sex": "male", "bmi": 42.4, "children": 5, "smoker": "no", "region": "southwest", "actual": 6666.24, "pred": 8643.95}, {"age": 28, "sex": "male", "bmi": 23.98, "children": 3, "smoker": "yes", "region": "southeast", "actual": 17663.14, "pred": 19409.7}, {"age": 23, "sex": "male", "bmi": 50.38, "children": 1, "smoker": "no", "region": "southeast", "actual": 2438.06, "pred": 5366.04}, {"age": 39, "sex": "female", "bmi": 22.8, "children": 3, "smoker": "no", "region": "northeast", "actual": 7985.81, "pred": 9217.71}, {"age": 46, "sex": "male", "bmi": 38.17, "children": 2, "smoker": "no", "region": "southeast", "actual": 8347.16, "pred": 10357.51}, {"age": 57, "sex": "male", "bmi": 40.37, "children": 0, "smoker": "no", "region": "southeast", "actual": 10982.5, "pred": 13176.84}, {"age": 62, "sex": "male", "bmi": 39.93, "children": 0, "smoker": "no", "region": "southeast", "actual": 12982.87, "pred": 15311.65}, {"age": 38, "sex": "male", "bmi": 34.7, "children": 2, "smoker": "no", "region": "southwest", "actual": 6082.4, "pred": 7204.48}, {"age": 23, "sex": "male", "bmi": 24.51, "children": 0, "smoker": "no", "region": "northeast", "actual": 2396.1, "pred": 3629.53}, {"age": 28, "sex": "female", "bmi": 34.77, "children": 0, "smoker": "no", "region": "northwest", "actual": 3556.92, "pred": 5274.97}, {"age": 27, "sex": "male", "bmi": 42.13, "children": 0, "smoker": "yes", "region": "southeast", "actual": 39611.76, "pred": 37756.92}, {"age": 37, "sex": "male", "bmi": 29.8, "children": 0, "smoker": "no", "region": "southwest", "actual": 20420.6, "pred": 5233.15}, {"age": 39, "sex": "male", "bmi": 42.655, "children": 0, "smoker": "no", "region": "northeast", "actual": 5757.41, "pred": 8062.21}, {"age": 63, "sex": "female", "bmi": 26.98, "children": 0, "smoker": "yes", "region": "northwest", "actual": 28950.47, "pred": 29611.02}, {"age": 57, "sex": "female", "bmi": 20.1, "children": 1, "smoker": "no", "region": "southwest", "actual": 12032.33, "pred": 12327.11}, {"age": 26, "sex": "female", "bmi": 28.785, "children": 0, "smoker": "no", "region": "northeast", "actual": 3385.4, "pred": 4878.24}, {"age": 18, "sex": "male", "bmi": 31.73, "children": 0, "smoker": "yes", "region": "northeast", "actual": 33732.69, "pred": 36684.02}, {"age": 59, "sex": "male", "bmi": 31.79, "children": 2, "smoker": "no", "region": "southeast", "actual": 12928.79, "pred": 14776.4}, {"age": 25, "sex": "male", "bmi": 24.13, "children": 0, "smoker": "yes", "region": "northwest", "actual": 15817.99, "pred": 17329.28}, {"age": 38, "sex": "male", "bmi": 28.27, "children": 1, "smoker": "no", "region": "southeast", "actual": 5484.47, "pred": 6663.98}, {"age": 54, "sex": "male", "bmi": 30.21, "children": 0, "smoker": "no", "region": "northwest", "actual": 10231.5, "pred": 11692.19}, {"age": 34, "sex": "male", "bmi": 27.835, "children": 1, "smoker": "yes", "region": "northwest", "actual": 20009.63, "pred": 19931.28}, {"age": 64, "sex": "male", "bmi": 23.76, "children": 0, "smoker": "yes", "region": "southeast", "actual": 26926.51, "pred": 28888.79}, {"age": 20, "sex": "female", "bmi": 28.785, "children": 0, "smoker": "no", "region": "northeast", "actual": 2457.21, "pred": 4101.73}, {"age": 43, "sex": "female", "bmi": 34.58, "children": 1, "smoker": "no", "region": "northwest", "actual": 7727.25, "pred": 9448.99}, {"age": 30, "sex": "female", "bmi": 27.93, "children": 0, "smoker": "no", "region": "northeast", "actual": 4137.52, "pred": 5501.3}, {"age": 49, "sex": "male", "bmi": 30.3, "children": 0, "smoker": "no", "region": "southwest", "actual": 8116.68, "pred": 8819.69}, {"age": 50, "sex": "female", "bmi": 27.36, "children": 0, "smoker": "no", "region": "northeast", "actual": 25656.58, "pred": 10879.15}, {"age": 55, "sex": "female", "bmi": 29.7, "children": 2, "smoker": "no", "region": "southwest", "actual": 11881.36, "pred": 12890.36}, {"age": 46, "sex": "female", "bmi": 30.8, "children": 3, "smoker": "no", "region": "southwest", "actual": 9414.92, "pred": 10429.51}, {"age": 57, "sex": "male", "bmi": 42.13, "children": 1, "smoker": "yes", "region": "southeast", "actual": 48675.52, "pred": 47069.78}, {"age": 50, "sex": "male", "bmi": 44.77, "children": 1, "smoker": "no", "region": "southeast", "actual": 9058.73, "pred": 11493.64}, {"age": 28, "sex": "male", "bmi": 33.82, "children": 0, "smoker": "no", "region": "northwest", "actual": 19673.34, "pred": 4689.55}, {"age": 36, "sex": "male", "bmi": 34.43, "children": 0, "smoker": "yes", "region": "southeast", "actual": 37742.58, "pred": 39008.3}, {"age": 41, "sex": "female", "bmi": 28.05, "children": 1, "smoker": "no", "region": "southeast", "actual": 6770.19, "pred": 7966.09}, {"age": 34, "sex": "female", "bmi": 27.72, "children": 0, "smoker": "no", "region": "southeast", "actual": 4415.16, "pred": 5506.14}, {"age": 33, "sex": "male", "bmi": 27.1, "children": 1, "smoker": "yes", "region": "southwest", "actual": 19040.88, "pred": 18616.3}, {"age": 48, "sex": "male", "bmi": 37.29, "children": 2, "smoker": "no", "region": "southeast", "actual": 8978.19, "pred": 10953.03}, {"age": 31, "sex": "male", "bmi": 25.935, "children": 1, "smoker": "no", "region": "northwest", "actual": 4239.89, "pred": 5362.28}, {"age": 30, "sex": "female", "bmi": 22.895, "children": 1, "smoker": "no", "region": "northeast", "actual": 4719.52, "pred": 5827.09}, {"age": 32, "sex": "female", "bmi": 31.54, "children": 1, "smoker": "no", "region": "northeast", "actual": 5148.55, "pred": 6836.81}, {"age": 40, "sex": "female", "bmi": 23.37, "children": 3, "smoker": "no", "region": "northeast", "actual": 8252.28, "pred": 9525.2}, {"age": 32, "sex": "male", "bmi": 31.5, "children": 1, "smoker": "no", "region": "southwest", "actual": 4076.5, "pred": 4914.43}, {"age": 27, "sex": "female", "bmi": 17.955, "children": 2, "smoker": "yes", "region": "northeast", "actual": 15006.58, "pred": 19441.81}, {"age": 55, "sex": "male", "bmi": 30.685, "children": 0, "smoker": "yes", "region": "northeast", "actual": 42303.69, "pred": 45555.73}, {"age": 34, "sex": "female", "bmi": 33.7, "children": 1, "smoker": "no", "region": "southwest", "actual": 5012.47, "pred": 6014.48}, {"age": 42, "sex": "male", "bmi": 35.97, "children": 2, "smoker": "no", "region": "southeast", "actual": 7160.33, "pred": 8983.42}, {"age": 28, "sex": "female", "bmi": 25.8, "children": 0, "smoker": "no", "region": "southwest", "actual": 3161.45, "pred": 3588.4}, {"age": 60, "sex": "male", "bmi": 33.11, "children": 3, "smoker": "no", "region": "southeast", "actual": 13919.82, "pred": 15989.52}, {"age": 44, "sex": "female", "bmi": 43.89, "children": 2, "smoker": "yes", "region": "southeast", "actual": 46200.99, "pred": 43740.29}, {"age": 47, "sex": "female", "bmi": 33.345, "children": 0, "smoker": "no", "region": "northeast", "actual": 20878.78, "pred": 10281.74}, {"age": 22, "sex": "female", "bmi": 20.235, "children": 0, "smoker": "no", "region": "northwest", "actual": 2527.82, "pred": 3360.02}, {"age": 29, "sex": "female", "bmi": 25.6, "children": 4, "smoker": "no", "region": "southwest", "actual": 5708.87, "pred": 6491.5}, {"age": 32, "sex": "male", "bmi": 30.8, "children": 3, "smoker": "no", "region": "southwest", "actual": 5253.52, "pred": 6235.51}, {"age": 18, "sex": "male", "bmi": 28.5, "children": 0, "smoker": "no", "region": "northeast", "actual": 1712.23, "pred": 3371.59}, {"age": 51, "sex": "male", "bmi": 32.3, "children": 1, "smoker": "no", "region": "northeast", "actual": 9964.06, "pred": 11758.46}, {"age": 42, "sex": "female", "bmi": 24.985, "children": 2, "smoker": "no", "region": "northwest", "actual": 8017.06, "pred": 9157.22}, {"age": 63, "sex": "male", "bmi": 21.66, "children": 1, "smoker": "no", "region": "northwest", "actual": 14349.85, "pred": 15591.15}, {"age": 28, "sex": "male", "bmi": 37.1, "children": 1, "smoker": "no", "region": "southwest", "actual": 3277.16, "pred": 4563.82}, {"age": 19, "sex": "male", "bmi": 25.555, "children": 1, "smoker": "no", "region": "northwest", "actual": 2221.56, "pred": 3582.33}, {"age": 22, "sex": "male", "bmi": 32.11, "children": 0, "smoker": "no", "region": "northwest", "actual": 2055.32, "pred": 3690.97}, {"age": 18, "sex": "male", "bmi": 25.175, "children": 0, "smoker": "yes", "region": "northeast", "actual": 15518.18, "pred": 16941.77}, {"age": 56, "sex": "female", "bmi": 37.51, "children": 2, "smoker": "no", "region": "southeast", "actual": 12265.51, "pred": 14452.84}, {"age": 18, "sex": "male", "bmi": 38.17, "children": 0, "smoker": "yes", "region": "southeast", "actual": 36307.8, "pred": 36346.67}, {"age": 53, "sex": "female", "bmi": 37.43, "children": 1, "smoker": "no", "region": "northwest", "actual": 10959.69, "pred": 13027.85}, {"age": 18, "sex": "male", "bmi": 31.68, "children": 2, "smoker": "yes", "region": "southeast", "actual": 34303.17, "pred": 37254.04}, {"age": 23, "sex": "female", "bmi": 23.18, "children": 2, "smoker": "no", "region": "northwest", "actual": 14426.07, "pred": 5066.79}, {"age": 45, "sex": "female", "bmi": 27.83, "children": 2, "smoker": "no", "region": "southeast", "actual": 8515.76, "pred": 9819.53}, {"age": 30, "sex": "female", "bmi": 27.7, "children": 0, "smoker": "no", "region": "southwest", "actual": 3554.2, "pred": 4082.88}, {"age": 61, "sex": "female", "bmi": 39.1, "children": 2, "smoker": "no", "region": "southwest", "actual": 14235.07, "pred": 16086.59}, {"age": 19, "sex": "male", "bmi": 34.8, "children": 0, "smoker": "yes", "region": "southwest", "actual": 34779.61, "pred": 35593.35}, {"age": 26, "sex": "female", "bmi": 19.8, "children": 1, "smoker": "no", "region": "southwest", "actual": 3378.91, "pred": 3519.81}, {"age": 43, "sex": "female", "bmi": 25.27, "children": 1, "smoker": "yes", "region": "northeast", "actual": 21771.34, "pred": 22947.86}, {"age": 44, "sex": "male", "bmi": 30.2, "children": 2, "smoker": "yes", "region": "southwest", "actual": 38998.55, "pred": 41640.1}, {"age": 44, "sex": "male", "bmi": 30.69, "children": 2, "smoker": "no", "region": "southeast", "actual": 7731.43, "pred": 9197.95}, {"age": 22, "sex": "female", "bmi": 28.05, "children": 0, "smoker": "no", "region": "southeast", "actual": 2155.68, "pred": 3477.25}, {"age": 32, "sex": "female", "bmi": 37.145, "children": 3, "smoker": "no", "region": "northeast", "actual": 6334.34, "pred": 8608.4}, {"age": 21, "sex": "male", "bmi": 25.745, "children": 2, "smoker": "no", "region": "northeast", "actual": 3279.87, "pred": 4846.68}, {"age": 46, "sex": "male", "bmi": 43.89, "children": 3, "smoker": "no", "region": "southeast", "actual": 8944.12, "pred": 11451.77}, {"age": 59, "sex": "female", "bmi": 26.695, "children": 3, "smoker": "no", "region": "northwest", "actual": 14382.71, "pred": 16056.6}, {"age": 56, "sex": "female", "bmi": 41.91, "children": 0, "smoker": "no", "region": "southeast", "actual": 11093.62, "pred": 13396.13}, {"age": 21, "sex": "male", "bmi": 35.53, "children": 0, "smoker": "no", "region": "southeast", "actual": 1532.47, "pred": 3377.25}, {"age": 35, "sex": "male", "bmi": 27.1, "children": 1, "smoker": "no", "region": "southwest", "actual": 4746.34, "pred": 5250.51}, {"age": 44, "sex": "female", "bmi": 32.34, "children": 1, "smoker": "no", "region": "southeast", "actual": 7633.72, "pred": 9147.84}, {"age": 34, "sex": "male", "bmi": 30.8, "children": 0, "smoker": "yes", "region": "southwest", "actual": 35491.64, "pred": 37685.83}, {"age": 58, "sex": "male", "bmi": 36.08, "children": 0, "smoker": "no", "region": "southeast", "actual": 11363.28, "pred": 13286.91}, {"age": 19, "sex": "male", "bmi": 35.4, "children": 0, "smoker": "no", "region": "southwest", "actual": 1263.25, "pred": 2554.58}, {"age": 56, "sex": "male", "bmi": 34.43, "children": 0, "smoker": "no", "region": "southeast", "actual": 10594.23, "pred": 12344.13}, {"age": 37, "sex": "female", "bmi": 30.8, "children": 2, "smoker": "no", "region": "southeast", "actual": 6313.76, "pred": 7797.71}, {"age": 36, "sex": "female", "bmi": 29.04, "children": 4, "smoker": "no", "region": "southeast", "actual": 7243.81, "pred": 8801.26}, {"age": 55, "sex": "female", "bmi": 30.5, "children": 0, "smoker": "no", "region": "southwest", "actual": 10704.47, "pred": 11576.43}, {"age": 35, "sex": "female", "bmi": 34.105, "children": 3, "smoker": "yes", "region": "northwest", "actual": 39983.43, "pred": 41766.94}, {"age": 30, "sex": "female", "bmi": 28.405, "children": 1, "smoker": "no", "region": "northwest", "actual": 4527.18, "pred": 5864.45}, {"age": 30, "sex": "female", "bmi": 23.655, "children": 3, "smoker": "yes", "region": "northwest", "actual": 18765.88, "pred": 20703.9}, {"age": 28, "sex": "female", "bmi": 17.29, "children": 0, "smoker": "no", "region": "northeast", "actual": 3732.63, "pred": 4382.33}, {"age": 28, "sex": "female", "bmi": 33.11, "children": 0, "smoker": "no", "region": "southeast", "actual": 3171.61, "pred": 4715.2}, {"age": 51, "sex": "female", "bmi": 39.5, "children": 1, "smoker": "no", "region": "southwest", "actual": 9880.07, "pred": 11388.47}, {"age": 58, "sex": "male", "bmi": 49.06, "children": 0, "smoker": "no", "region": "southeast", "actual": 11381.33, "pred": 14214.36}, {"age": 33, "sex": "male", "bmi": 33.44, "children": 5, "smoker": "no", "region": "southeast", "actual": 6653.79, "pred": 8608.22}, {"age": 55, "sex": "male", "bmi": 35.245, "children": 1, "smoker": "no", "region": "northeast", "actual": 11394.07, "pred": 13485.46}, {"age": 29, "sex": "male", "bmi": 29.735, "children": 2, "smoker": "no", "region": "northwest", "actual": 18157.88, "pred": 5943.97}, {"age": 55, "sex": "male", "bmi": 28.975, "children": 0, "smoker": "no", "region": "northeast", "actual": 10796.35, "pred": 12351.91}, {"age": 41, "sex": "female", "bmi": 31.6, "children": 0, "smoker": "no", "region": "southwest", "actual": 6186.13, "pred": 6929.72}, {"age": 25, "sex": "female", "bmi": 28.595, "children": 0, "smoker": "no", "region": "northeast", "actual": 3213.62, "pred": 4714.43}, {"age": 46, "sex": "male", "bmi": 19.855, "children": 0, "smoker": "no", "region": "northwest", "actual": 7526.71, "pred": 8118.94}, {"age": 44, "sex": "male", "bmi": 31.35, "children": 1, "smoker": "yes", "region": "northeast", "actual": 39556.49, "pred": 42438.7}, {"age": 46, "sex": "female", "bmi": 32.3, "children": 2, "smoker": "no", "region": "northeast", "actual": 9411.0, "pred": 11253.13}, {"age": 54, "sex": "male", "bmi": 33.63, "children": 1, "smoker": "no", "region": "northwest", "actual": 10825.25, "pred": 12622.1}, {"age": 56, "sex": "male", "bmi": 26.695, "children": 1, "smoker": "yes", "region": "northwest", "actual": 26109.33, "pred": 26725.92}, {"age": 19, "sex": "male", "bmi": 44.88, "children": 0, "smoker": "yes", "region": "southeast", "actual": 39722.75, "pred": 36918.07}, {"age": 62, "sex": "female", "bmi": 32.965, "children": 3, "smoker": "no", "region": "northwest", "actual": 15612.19, "pred": 17829.32}, {"age": 50, "sex": "female", "bmi": 23.54, "children": 2, "smoker": "no", "region": "southeast", "actual": 10107.22, "pred": 11179.8}, {"age": 59, "sex": "male", "bmi": 27.5, "children": 1, "smoker": "no", "region": "southwest", "actual": 12333.83, "pred": 13179.84}, {"age": 26, "sex": "female", "bmi": 22.61, "children": 0, "smoker": "no", "region": "northwest", "actual": 3176.82, "pred": 4080.68}, {"age": 62, "sex": "male", "bmi": 27.55, "children": 1, "smoker": "no", "region": "northwest", "actual": 13937.67, "pred": 15553.78}, {"age": 59, "sex": "female", "bmi": 23.655, "children": 0, "smoker": "yes", "region": "northwest", "actual": 25678.78, "pred": 27590.5}, {"age": 50, "sex": "male", "bmi": 30.97, "children": 3, "smoker": "no", "region": "northwest", "actual": 10600.55, "pred": 12319.86}, {"age": 33, "sex": "female", "bmi": 18.5, "children": 1, "smoker": "no", "region": "southwest", "actual": 4766.02, "pred": 4711.59}, {"age": 21, "sex": "female", "bmi": 26.4, "children": 1, "smoker": "no", "region": "southwest", "actual": 2597.78, "pred": 3323.49}, {"age": 32, "sex": "male", "bmi": 33.63, "children": 1, "smoker": "yes", "region": "northeast", "actual": 37607.53, "pred": 39550.25}, {"age": 19, "sex": "male", "bmi": 20.3, "children": 0, "smoker": "no", "region": "southwest", "actual": 1242.26, "pred": 1475.66}, {"age": 49, "sex": "female", "bmi": 30.78, "children": 1, "smoker": "no", "region": "northeast", "actual": 9778.35, "pred": 11459.05}, {"age": 20, "sex": "male", "bmi": 22.0, "children": 1, "smoker": "no", "region": "southwest", "actual": 1964.78, "pred": 2382.96}, {"age": 40, "sex": "male", "bmi": 29.9, "children": 2, "smoker": "no", "region": "southwest", "actual": 6600.36, "pred": 7386.72}, {"age": 23, "sex": "male", "bmi": 37.1, "children": 3, "smoker": "no", "region": "southwest", "actual": 3597.6, "pred": 5183.77}, {"age": 46, "sex": "male", "bmi": 25.8, "children": 5, "smoker": "no", "region": "southwest", "actual": 10096.97, "pred": 10925.81}, {"age": 25, "sex": "male", "bmi": 26.22, "children": 0, "smoker": "no", "region": "northeast", "actual": 2721.32, "pred": 4027.2}, {"age": 64, "sex": "female", "bmi": 35.97, "children": 0, "smoker": "no", "region": "southeast", "actual": 14313.85, "pred": 16471.0}, {"age": 59, "sex": "female", "bmi": 27.83, "children": 3, "smoker": "no", "region": "southeast", "actual": 14001.29, "pred": 15696.54}, {"age": 53, "sex": "male", "bmi": 29.48, "children": 0, "smoker": "no", "region": "southeast", "actual": 9487.64, "pred": 10815.56}, {"age": 48, "sex": "female", "bmi": 22.8, "children": 0, "smoker": "no", "region": "southwest", "actual": 8269.04, "pred": 8459.65}, {"age": 39, "sex": "male", "bmi": 45.43, "children": 2, "smoker": "no", "region": "southeast", "actual": 6356.27, "pred": 8834.08}, {"age": 50, "sex": "female", "bmi": 26.22, "children": 2, "smoker": "no", "region": "northwest", "actual": 10493.95, "pred": 11812.45}, {"age": 20, "sex": "male", "bmi": 40.47, "children": 0, "smoker": "no", "region": "northeast", "actual": 1984.45, "pred": 4419.11}, {"age": 54, "sex": "female", "bmi": 31.9, "children": 1, "smoker": "no", "region": "southeast", "actual": 10928.85, "pred": 12574.86}, {"age": 31, "sex": "female", "bmi": 29.26, "children": 1, "smoker": "no", "region": "southeast", "actual": 4350.51, "pred": 5676.23}, {"age": 55, "sex": "female", "bmi": 32.395, "children": 1, "smoker": "no", "region": "northeast", "actual": 11879.1, "pred": 13799.36}, {"age": 34, "sex": "female", "bmi": 26.73, "children": 1, "smoker": "no", "region": "southeast", "actual": 5002.78, "pred": 6120.95}, {"age": 63, "sex": "male", "bmi": 30.8, "children": 0, "smoker": "no", "region": "southwest", "actual": 13390.56, "pred": 14513.03}, {"age": 29, "sex": "female", "bmi": 24.6, "children": 2, "smoker": "no", "region": "southwest", "actual": 4529.48, "pred": 5048.95}, {"age": 25, "sex": "male", "bmi": 45.54, "children": 2, "smoker": "yes", "region": "southeast", "actual": 42112.24, "pred": 39062.88}, {"age": 41, "sex": "male", "bmi": 23.94, "children": 1, "smoker": "no", "region": "northeast", "actual": 6858.48, "pred": 7952.39}, {"age": 64, "sex": "female", "bmi": 30.115, "children": 3, "smoker": "no", "region": "northwest", "actual": 16455.71, "pred": 18550.46}, {"age": 41, "sex": "female", "bmi": 33.155, "children": 3, "smoker": "no", "region": "northeast", "actual": 8538.29, "pred": 10499.45}, {"age": 18, "sex": "female", "bmi": 29.165, "children": 0, "smoker": "no", "region": "northeast", "actual": 7323.73, "pred": 3936.64}, {"age": 24, "sex": "female", "bmi": 30.21, "children": 3, "smoker": "no", "region": "northwest", "actual": 4618.08, "pred": 6388.23}, {"age": 36, "sex": "male", "bmi": 41.895, "children": 3, "smoker": "yes", "region": "northeast", "actual": 43753.34, "pred": 42395.83}, {"age": 35, "sex": "female", "bmi": 31.0, "children": 1, "smoker": "no", "region": "southwest", "actual": 5240.77, "pred": 6046.71}, {"age": 27, "sex": "male", "bmi": 33.66, "children": 0, "smoker": "no", "region": "southeast", "actual": 2498.41, "pred": 4070.08}, {"age": 31, "sex": "male", "bmi": 38.39, "children": 2, "smoker": "no", "region": "southeast", "actual": 4463.21, "pred": 6496.6}, {"age": 34, "sex": "male", "bmi": 21.375, "children": 0, "smoker": "no", "region": "northeast", "actual": 4500.34, "pred": 5332.74}, {"age": 59, "sex": "male", "bmi": 25.46, "children": 0, "smoker": "no", "region": "northwest", "actual": 12124.99, "pred": 13394.18}, {"age": 47, "sex": "female", "bmi": 36.0, "children": 1, "smoker": "no", "region": "southwest", "actual": 8556.91, "pred": 9755.0}, {"age": 33, "sex": "female", "bmi": 22.135, "children": 1, "smoker": "no", "region": "northeast", "actual": 5354.07, "pred": 6373.31}, {"age": 57, "sex": "female", "bmi": 38.0, "children": 2, "smoker": "no", "region": "southwest", "actual": 12646.21, "pred": 14291.64}, {"age": 31, "sex": "male", "bmi": 25.9, "children": 3, "smoker": "yes", "region": "southwest", "actual": 19199.94, "pred": 19492.98}, {"age": 54, "sex": "female", "bmi": 24.605, "children": 3, "smoker": "no", "region": "northwest", "actual": 12479.71, "pred": 13865.88}, {"age": 19, "sex": "female", "bmi": 24.51, "children": 1, "smoker": "no", "region": "northwest", "actual": 2709.11, "pred": 4025.2}, {"age": 18, "sex": "male", "bmi": 33.66, "children": 0, "smoker": "no", "region": "southeast", "actual": 1136.4, "pred": 2942.78}, {"age": 61, "sex": "male", "bmi": 43.4, "children": 0, "smoker": "no", "region": "southwest", "actual": 12574.05, "pred": 14505.2}, {"age": 43, "sex": "male", "bmi": 20.13, "children": 2, "smoker": "yes", "region": "southeast", "actual": 18767.74, "pred": 21951.11}, {"age": 45, "sex": "male", "bmi": 39.805, "children": 0, "smoker": "no", "region": "northeast", "actual": 7448.4, "pred": 9584.03}, {"age": 57, "sex": "male", "bmi": 28.1, "children": 0, "smoker": "no", "region": "southwest", "actual": 10965.45, "pred": 11695.64}, {"age": 56, "sex": "male", "bmi": 32.11, "children": 1, "smoker": "no", "region": "northeast", "actual": 11763.0, "pred": 13661.41}]}}, "train_means_v2": {"tuoi": 38.82616822429907, "bmi": 30.61224766355139, "so_con": 1.0813084112149534, "nam": 0.5046728971962616, "hut_thuoc": 0.2102803738317757, "vung_tay_bac": 0.24205607476635513, "vung_dong_nam": 0.27289719626168224, "vung_tay_nam": 0.23925233644859814, "hut_thuoc_x_beo_phi": 0.10934579439252337, "tuoi_binh_phuong": 1704.3028037383178}};
+
+const REGION_LABEL = { northeast: "Đông Bắc", northwest: "Tây Bắc", southeast: "Đông Nam", southwest: "Tây Nam" };
+const usd = v => (v < 0 ? "−$" : "$") + Math.round(Math.abs(v)).toLocaleString("en-US");
+
+function feats(p, version) {
+  const f = {
+    tuoi: p.age, bmi: p.bmi, so_con: p.children,
+    nam: p.sex === "male" ? 1 : 0, hut_thuoc: p.smoker === "yes" ? 1 : 0,
+    vung_tay_bac: p.region === "northwest" ? 1 : 0, vung_dong_nam: p.region === "southeast" ? 1 : 0, vung_tay_nam: p.region === "southwest" ? 1 : 0,
+  };
+  if (version === "v2") { f.hut_thuoc_x_beo_phi = f.hut_thuoc * (p.bmi >= 30 ? 1 : 0); f.tuoi_binh_phuong = p.age * p.age; }
+  return f;
+}
+function predict(p, key) {
+  if (key === "base") return DATA.baseline.guess;
+  const m = DATA.models[key], f = feats(p, key);
+  return Object.entries(m.coef).reduce((s, [n, c]) => s + c * f[n], m.intercept);
+}
+/* Gom các phần đóng góp thành nhóm dễ hiểu (tuổi và tuổi² gộp thành "Tuổi"; ba cột vùng gộp thành "Vùng"). */
+function parts(p, key) {
+  if (key === "base") return [];
+  const m = DATA.models[key], f = feats(p, key), c = n => (m.coef[n] || 0) * (f[n] || 0);
+  const out = [
+    ["Tuổi", c("tuoi") + c("tuoi_binh_phuong")],
+    ["BMI", c("bmi")],
+    ["Số con", c("so_con")],
+    ["Giới tính nam", c("nam")],
+    ["Vùng " + REGION_LABEL[p.region], c("vung_tay_bac") + c("vung_dong_nam") + c("vung_tay_nam")],
+    ["Hút thuốc", c("hut_thuoc")],
+  ];
+  if (key === "v2") out.push(["Hút thuốc + béo phì", c("hut_thuoc_x_beo_phi")]);
+  return out;
+}
+
+const MODELS = [
+  { key: "v2", name: "Sản phẩm", desc: "9 đặc trưng, gồm 2 đặc trưng tự tạo" },
+  { key: "v1", name: "Bản đơn giản", desc: "7 đặc trưng gốc, không có đặc trưng tự tạo" },
+  { key: "base", name: "Không học gì", desc: "Ai cũng đoán bằng mức trung bình" },
+];
+const pts = DATA.models.v2.test_points;
+const maeOf = key => pts.reduce((s, q) => s + Math.abs(predict(q, key) - q.actual), 0) / pts.length;
+const MAE = Object.fromEntries(MODELS.map(m => [m.key, maeOf(m.key)]));
+
+const state = { age: 45, bmi: 32, children: 1, smoker: "yes", sex: "female", region: "southeast", model: "v2" };
+const $ = id => document.getElementById(id);
+
+function bmiBand(b) { return b < 18.5 ? ["Thiếu cân", false] : b < 25 ? ["Bình thường", false] : b < 30 ? ["Thừa cân", false] : ["Béo phì", true]; }
+
+function renderForm() {
+  $("age-v").textContent = state.age + " tuổi";
+  $("bmi-v").textContent = state.bmi.toFixed(1);
+  const [band, hi] = bmiBand(state.bmi); $("bmi-band").textContent = band; $("bmi-band").classList.toggle("hi", hi);
+  $("children-v").textContent = state.children;
+  for (const g of ["smoker", "sex"]) for (const b of $(g).querySelectorAll("button")) b.setAttribute("aria-pressed", String(b.dataset.v === state[g]));
+}
+
+function renderResult() {
+  const key = state.model, m = MODELS.find(x => x.key === key), y = predict(state, key);
+  $("model-name").textContent = "Bộ não đang dùng: " + m.name;
+  $("price").innerHTML = usd(y) + "<small>/ năm</small>";
+  $("price-note").textContent = key === "base"
+    ? "Không nhìn hồ sơ: ai cũng nhận cùng một con số."
+    : "Với người mới, máy này lệch trung bình khoảng " + usd(MAE[key]) + " mỗi người.";
+  const wf = $("wf"); wf.innerHTML = "";
+  const intercept = key === "base" ? DATA.baseline.guess : DATA.models[key].intercept;
+  const rows = [[key === "base" ? "Mức trung bình" : "Khoản nền", intercept], ...parts(state, key)];
+  let run = 0; const spans = rows.map(([l, v]) => { const a = run; run += v; return [l, v, a, run]; });
+  const lo = Math.min(0, ...spans.map(s => Math.min(s[2], s[3]))), hi = Math.max(1, ...spans.map(s => Math.max(s[2], s[3])));
+  const pct = v => ((v - lo) / (hi - lo)) * 100;
+  const add = (label, val, a, b, cls) => {
+    const r = document.createElement("div"); r.className = "wf-row" + (cls === "total" ? " total-row" : "");
+    const left = pct(Math.min(a, b)), width = Math.max(.6, Math.abs(pct(b) - pct(a)));
+    r.innerHTML = `<span>${label}</span><span class="wf-track"><span class="wf-bar ${cls}" style="left:${left}%;width:${width}%"></span></span><span class="wf-val num">${cls === "total" ? usd(val) : (val >= 0 ? "+" : "") + usd(val)}</span>`;
+    wf.appendChild(r);
+  };
+  spans.forEach(([l, v, a, b], i) => add(l, v, a, b, i === 0 ? "" : v < 0 ? "neg" : v > 8000 ? "big" : ""));
+  add("Máy đoán", run, 0, run, "total");
+  $("wf-note").textContent = key === "base" ? "" : "Mỗi thanh là một phần được cộng thêm (xanh dương là phần bị trừ). Khoản nền có thể âm hoặc nhỏ: nó chỉ có nghĩa khi cộng với các phần còn lại.";
+}
+
+function renderLadder() {
+  const box = $("ladder"); box.innerHTML = "";
+  for (const m of MODELS) {
+    const b = document.createElement("button"); b.type = "button"; b.setAttribute("aria-pressed", String(state.model === m.key));
+    b.innerHTML = `<strong>${m.name}</strong><span class="muted note">${m.desc}</span><span class="mae">±${usd(MAE[m.key]).slice(1)}</span><span class="muted note">sai số trung bình mỗi người</span>`;
+    b.addEventListener("click", () => { state.model = m.key; renderAll(); });
+    box.appendChild(b);
+  }
+}
+
+function renderScatter() {
+  const svg = $("scatter"), W = 640, H = 380, L = 64, R = 16, T = 14, B = 44, max = 65000;
+  const x = v => L + (v / max) * (W - L - R), y = v => H - B - (Math.max(-5000, v) / max) * (H - T - B);
+  const css = getComputedStyle(document.documentElement), col = n => css.getPropertyValue(n).trim();
+  let s = "";
+  for (let t = 0; t <= max; t += 10000) {
+    s += `<line x1="${x(t)}" x2="${x(t)}" y1="${T}" y2="${H - B}" stroke="${col("--line")}" stroke-width="1"/>`;
+    s += `<line x1="${L}" x2="${W - R}" y1="${y(t)}" y2="${y(t)}" stroke="${col("--line")}" stroke-width="1"/>`;
+    s += `<text x="${x(t)}" y="${H - B + 16}" text-anchor="middle">${t / 1000}k</text>`;
+    s += `<text x="${L - 8}" y="${y(t) + 4}" text-anchor="end">${t / 1000}k</text>`;
+  }
+  s += `<line x1="${x(0)}" y1="${y(0)}" x2="${x(max)}" y2="${y(max)}" stroke="${col("--fg")}" stroke-width="1.2" stroke-dasharray="4 4"/>`;
+  for (const q of pts) {
+    const p = predict(q, state.model);
+    s += `<circle cx="${x(q.actual)}" cy="${y(p)}" r="3.2" fill="${q.smoker === "yes" ? col("--warn") : col("--accent")}" fill-opacity="0.75"/>`;
+  }
+  s += `<text x="${(L + W - R) / 2}" y="${H - 8}" text-anchor="middle">Chi phí thật (USD/năm)</text>`;
+  s += `<text transform="translate(14 ${(T + H - B) / 2}) rotate(-90)" text-anchor="middle">Máy đoán</text>`;
+  svg.innerHTML = s;
+}
+
+function renderSimilar() {
+  const near = pts.filter(q => q.smoker === state.smoker)
+    .map(q => [q, Math.abs(q.age - state.age) / 10 + Math.abs(q.bmi - state.bmi) / 4])
+    .sort((a, b) => a[1] - b[1]).slice(0, 3).map(a => a[0]);
+  $("similar").innerHTML = `<thead><tr><th>Tuổi</th><th>BMI</th><th>Con</th><th>Giới</th><th>Vùng</th><th class="r">Chi phí thật</th><th class="r">Máy đoán</th><th class="r">Lệch</th></tr></thead><tbody>` +
+    near.map(q => { const p = predict(q, state.model); return `<tr><td class="num">${q.age}</td><td class="num">${q.bmi.toFixed(1)}</td><td class="num">${q.children}</td><td>${q.sex === "male" ? "Nam" : "Nữ"}</td><td>${REGION_LABEL[q.region]}</td><td class="r num">${usd(q.actual)}</td><td class="r num">${usd(p)}</td><td class="r num">${(p - q.actual >= 0 ? "+" : "") + usd(p - q.actual)}</td></tr>`; }).join("") + "</tbody>";
+}
+
+function renderAll() { renderForm(); renderResult(); renderLadder(); renderScatter(); renderSimilar(); }
+
+for (const id of ["age", "bmi", "children"]) $(id).addEventListener("input", e => { state[id] = Number(e.target.value); renderAll(); });
+$("region").addEventListener("change", e => { state.region = e.target.value; renderAll(); });
+for (const g of ["smoker", "sex"]) $(g).addEventListener("click", e => { const b = e.target.closest("button"); if (b) { state[g] = b.dataset.v; renderAll(); } });
+$("form").addEventListener("submit", e => e.preventDefault());
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", renderScatter);
+new MutationObserver(renderScatter).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+
+$("n-train").textContent = DATA.dataset.train.toLocaleString("vi-VN");
+$("n-test").textContent = DATA.dataset.test.toLocaleString("vi-VN");
+$("coef-child").textContent = usd(DATA.models.v2.coef.so_con);
+renderAll();
+</script>
