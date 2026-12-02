@@ -36,7 +36,7 @@ export const CHAPTERS:Chapter[]=[
   {id:5,title:'Ngôn ngữ & các hướng AI',days:[23,27],projects:['sentiment','rl'],
     outcomes:['Biến câu chữ thành vector bằng túi từ, bigram và embedding','Giải thích vì sao từ gần nghĩa giúp mô hình đoán được câu chưa gặp','Cân bằng khám phá và khai thác, huấn luyện một tác tử học tăng cường nhỏ'],
     product:'Bộ đoán cảm xúc bình luận tiếng Việt và một robot tự học đường đi.'},
-  {id:6,title:'Dự án của em',days:[28,30],projects:['gnn'],
+  {id:6,title:'Dự án của em',days:[28,30],projects:['gnn','trajectory'],
     outcomes:['Đặt câu hỏi, chọn dữ liệu và chỉ số đánh giá cho bài toán của riêng em','Chạy thí nghiệm, phân tích lỗi và viết báo cáo chạy lại được','Mở rộng: dùng quan hệ giữa các mẫu (đồ thị) để phân loại'],
     product:'Một notebook dự án riêng đạt từ 70/100 theo rubric tự đánh giá.'},
 ];
@@ -51,4 +51,5 @@ export const PROJECTS:Record<ProjectId|'housing',ProjectMeta>={
   sentiment:{id:'sentiment',chapter:5,title:'Cảm xúc bình luận tiếng Việt',question:'Bình luận này khen hay chê?',summary:'Từ túi từ đến bigram và embedding: vì sao "không hay" làm khó mô hình và từ gần nghĩa giúp gì.',days:[23,24,25],skills:['Tách từ','Bigram','Embedding','Giới hạn mô hình'],data:'48 phản hồi sinh viên tự soạn theo kiểu UIT-VSFC'},
   rl:{id:'rl',chapter:5,title:'Máy chơi game học dần',question:'Thử cái mới hay giữ cái đang tốt?',summary:'Tự chơi máy đánh bạc, so sánh chiến lược ε-greedy, rồi huấn luyện robot tìm đường bằng Q-learning.',days:[27],skills:['Khám phá/khai thác','ε-greedy','Q-learning','Phần thưởng'],data:'Môi trường mô phỏng, hạt giống cố định'},
   gnn:{id:'gnn',chapter:6,title:'Phân loại bài báo bằng đồ thị',question:'Đọc trích dẫn có đoán được chủ đề?',summary:'Đoán chủ đề từ hàng xóm, so sánh nhìn nội dung với truyền thông điệp, thử thêm cạnh nhiễu.',days:[30],skills:['Đồ thị','Truyền thông điệp','Làm mượt quá mức','Cạnh nhiễu'],data:'Đồ thị trích dẫn 14 bài báo giả lập'},
+  trajectory:{id:'trajectory',chapter:6,title:'Chấm hội thoại chăm sóc khách hàng',question:'Agent nói "đã hoàn tiền" — có thật không?',summary:'Tự chấm 7 hội thoại, rồi xem bộ chấm ba tầng bắt lời hứa sai, thao tác chưa xác nhận và lộ dữ liệu.',days:[30],skills:['Đánh giá Agent','Trajectory','Quy tắc quá trình','Cần người xem'],data:'7 hội thoại tự soạn, chuyển thể Thí nghiệm 9-1 (AI Agent Book, Apache-2.0)'},
 };

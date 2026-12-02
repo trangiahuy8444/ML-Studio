@@ -18,6 +18,7 @@ import {DigitsProject} from './DigitsProject';
 import {SentimentProject} from './SentimentProject';
 import {RLProject} from './RLProject';
 import {GnnProject} from './GnnProject';
+import {TrajectoryProject} from './TrajectoryProject';
 
 type Nav=(r:Route,anchor?:string)=>void;
 const openProject=(id:ProjectId|'housing',navigate:Nav)=>navigate(id==='housing'?{kind:'project'}:{kind:'proj',id});
@@ -45,7 +46,7 @@ function ProjectCard({id,navigate,store}:{id:ProjectId|'housing';navigate:Nav;st
 export function ChaptersPage({progress,navigate}:{progress:Progress;navigate:Nav}){
   const store=loadProjects();
   return <>
-    <header className="page-heading"><span className="eyebrow">6 chương · 30 ngày · 9 dự án</span><h1>Học theo chương, biết rõ mình sẽ làm được gì.</h1>
+    <header className="page-heading"><span className="eyebrow">6 chương · 30 ngày · {Object.keys(PROJECTS).length} dự án</span><h1>Học theo chương, biết rõ mình sẽ làm được gì.</h1>
       <p>Mỗi chương gồm vài buổi học ngắn và ít nhất một dự án. Đọc mục <b>"Học xong em làm được"</b> trước khi bắt đầu, rồi quay lại tự đánh dấu khi xong chương.</p></header>
     <div className="chapter-list">{CHAPTERS.map(ch=>{const st=chapterStatus(ch,progress,store),color=PHASE_COLORS[ch.id-1];
       return <article className={'chapter-card'+(st.finished?' finished':'')} key={ch.id} style={{['--phase' as string]:color}}>
@@ -112,5 +113,6 @@ export function ProjectPage({id,navigate}:{id:ProjectId;navigate:Nav}){
     case 'sentiment':return <SentimentProject navigate={navigate}/>;
     case 'rl':return <RLProject navigate={navigate}/>;
     case 'gnn':return <GnnProject navigate={navigate}/>;
+    case 'trajectory':return <TrajectoryProject navigate={navigate}/>;
   }
 }
