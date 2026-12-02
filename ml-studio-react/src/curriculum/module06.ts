@@ -20,6 +20,55 @@ export const MODULE_06: GradModule = {
     'Stanford CS229 (Part IV: Unsupervised Learning, PCA, EM)',
     'Kevin P. Murphy — Probabilistic Machine Learning (Ch. 20–21)',
   ],
+  product: {
+    demoId: 'p-m6',
+    title: 'Phân khúc khách hàng và phát hiện khách bất thường',
+    pitch:
+      'Tự động gom 90 khách hàng không nhãn thành các phân khúc kèm tên gợi ý từ chỉ số thực, chiếu bản đồ PCA 2D và cảnh báo những khách hàng bất thường nằm ngoài mọi nhóm.',
+    tryThis: [
+      'Kéo số nhóm K từ 2 đến 6 và chuyển giữa K-means với GMM để xem chân dung trung bình và tên gợi ý từng nhóm.',
+      'Quan sát 3 khách đặc biệt (A1 mua dày, A2 chi cực lớn, A3 “khách trung bình”) trên bản đồ PCA 2D và danh sách cảnh báo mật độ.',
+      'Mở nắp Lớp 1 → Lớp 4 để thử cực tiểu địa phương, dữ liệu hai vầng trăng, bẫy “khách trung bình”, sụp phương sai EM và mất thang đo trong PCA.',
+    ],
+    parts: [
+      {
+        unitId: 'm6-u1',
+        name: 'Chia nhóm bằng K-means & Phân cụm phổ',
+        role: 'Lặp bước gán điểm vào tâm gần nhất và dời tâm về trung bình nhóm trên dữ liệu đã chuẩn hóa, kết hợp phân cụm phổ Graph Laplacian cho cụm cong như hai vầng trăng.',
+        breakIt:
+          'Tắt chuẩn hóa làm cột chi tiêu (nghìn đ) lấn át khiến ARI tụt; hoặc chỉ khởi tạo một lần xấu khiến K-means kẹt ở cực tiểu địa phương với inertia cao gấp nhiều lần.',
+        rebuild:
+          'Hai bài tập “Cài đặt K-means Lloyd Algorithm” và “Normalized Laplacian & Spectral Embedding” dựng lại cả thuật toán gom cụm tâm và nhúng phổ đồ thị.',
+      },
+      {
+        unitId: 'm6-u2',
+        name: 'Ước lượng mật độ (KDE & GMM) phát hiện điểm lạ',
+        role: 'Đo log-mật độ của từng khách và cảnh báo những khách nằm dưới phân vị 5% của tập bình thường, kể cả điểm rơi vào khoảng trống chính giữa các cụm.',
+        breakIt:
+          'Kéo bề rộng KDE h quá lớn hoặc chỉ dùng GMM 1 thành phần: “khách trung bình” nằm đúng tâm đám mây nên được coi là bình thường nhất và thoát cảnh báo.',
+        rebuild:
+          'Bài tập “KDE Gaussian 1D & Log-Sum-Exp GMM Log-Likelihood” dựng lại công thức ước lượng mật độ và phép tính log-sum-exp ổn định số.',
+      },
+      {
+        unitId: 'm6-u3',
+        name: 'Thuật toán EM & Sàn chống sụp phương sai',
+        role: 'Cập nhật luân phiên trách nhiệm mềm (E-step) và tham số thành phần (M-step) để log-likelihood tăng đơn điệu qua từng vòng lặp.',
+        breakIt:
+          'Đặt sàn phương sai bằng 0 và gắn một thành phần đúng lên khách bất thường đơn độc: phương sai co về 0 làm log-likelihood nổ thành NaN / vô cực.',
+        rebuild:
+          'Bài tập “GMM Expectation-Maximization (Multi-D Vectorized)” dựng lại đầy đủ vòng lặp E-step và M-step nhiều chiều.',
+      },
+      {
+        unitId: 'm6-u4',
+        name: 'Bản đồ PCA 2D & Xấp xỉ hạng thấp',
+        role: 'Chiếu 4 chỉ số khách hàng xuống 2 thành phần chính giữ nhiều phương sai nhất để nhìn rõ cấu trúc phân khúc và kiểm chứng sai số tái tạo.',
+        breakIt:
+          'Tắt chuẩn hóa trước khi chạy PCA: PC1 bị cột chi tiêu nuốt gần 99,8% phương sai và bản đồ 2D ép thành một vệt dài che mất các nhóm.',
+        rebuild:
+          'Bài tập “PCA qua SVD & Chứng thực Định lý Eckart–Young” dựng lại phép phân rã SVD trực giao và định lý sai số tái tạo tối ưu.',
+      },
+    ],
+  },
   units: [
     {
       id: 'm6-u1',

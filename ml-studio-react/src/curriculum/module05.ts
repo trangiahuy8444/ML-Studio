@@ -19,6 +19,55 @@ export const MODULE_05: GradModule = {
     'ISLR 7th Printing — Ch. 8 (Tree-Based Methods, Bagging, Random Forests, Boosting)',
     'Kevin P. Murphy — Probabilistic Machine Learning (Ch. 16 & Ch. 18)',
   ],
+  product: {
+    demoId: 'p-m5',
+    title: 'Hệ thống duyệt khoản vay',
+    pitch:
+      'Nhập hồ sơ người vay để nhận quyết định duyệt hay từ chối, xác suất vỡ nợ của 4 bộ não (KNN, cây CART, rừng ngẫu nhiên, XGBoost) trên 600 hồ sơ giả lập và lý do chi tiết phía sau từng dự đoán.',
+    tryThis: [
+      'Chọn hồ sơ “Rủi ro tương tác (DTI cao + trễ hạn)” rồi kéo ngưỡng từ chối từ 50% xuống 35% để so sánh phản ứng của 4 mô hình.',
+      'Bấm lần lượt vào từng thẻ mô hình để xem lý do khác nhau: hàng xóm gần nhất, nhánh cây quyết định, phiếu bầu 60 cây hay đóng góp từng vòng boosting.',
+      'Mở nắp Lớp 1 → Lớp 4 để tắt chuẩn hóa KNN, bỏ giới hạn độ sâu cây, dùng 1 cây đơn lẻ hoặc dán nhãn sai 5% hồ sơ cho AdaBoost.',
+    ],
+    parts: [
+      {
+        unitId: 'm5-u1',
+        name: 'Tìm hồ sơ cũ giống nhất (KNN & Khoảng cách)',
+        role: 'So sánh khoảng cách Euclid thô (theo đồng), Euclid z-score và Mahalanobis để tìm k hồ sơ lịch sử giống người vay nhất làm căn cứ giải thích.',
+        breakIt:
+          'Tắt chuẩn hóa để thu nhập và số tiền vay (hàng chục–trăm triệu đồng) lấn át mọi cột khác khiến độ chính xác tụt mạnh; hoặc thêm 50 đặc trưng nhiễu làm hàng xóm trở nên ngẫu nhiên.',
+        rebuild:
+          'Bài tập “Vectorized KNN Classifier & Khoảng cách Mahalanobis” dựng lại bộ tính khoảng cách chuẩn hóa hiệp phương sai và phân loại KNN này.',
+      },
+      {
+        unitId: 'm5-u2',
+        name: 'Cây quyết định CART & Cắt tỉa nhánh',
+        role: 'Chia hồ sơ theo các ngưỡng rõ ràng bằng Gini/Entropy để bắt tương tác phi tuyến (nợ cao + trễ hạn) và giải thích bằng đường đi từ gốc tới lá.',
+        breakIt:
+          'Bỏ giới hạn độ sâu: cây mọc hàng chục lá để học thuộc 100% tập train nhưng tụt trên tập test; bật cắt tỉa cost-complexity α để thu gọn cây và hồi phục độ chính xác test.',
+        rebuild:
+          'Bài tập “Hàm Gini Impurity & Bộ tách nút tối ưu CART” dựng lại hàm đo độ tinh khiết và bộ tìm ngưỡng tách tốt nhất của từng nút.',
+      },
+      {
+        unitId: 'm5-u3',
+        name: 'Rừng ngẫu nhiên, Bagging & Ước lượng OOB',
+        role: 'Huấn luyện nhiều cây trên các mẫu bootstrap với √p đặc trưng ngẫu nhiên mỗi nút để giảm phương sai và theo dõi độ chính xác Out-of-Bag không cần tập validation riêng.',
+        breakIt:
+          'Chỉ dùng 1 cây đơn lẻ thay vì rừng: dự đoán cho cùng một hồ sơ nhảy lung tung khi đổi hạt giống bootstrap, trong khi rừng nhiều cây giữ kết quả ổn định.',
+        rebuild:
+          'Bài tập “Lấy mẫu Bootstrap/OOB & Công thức Phương sai Tổ hợp” dựng lại cơ chế lấy mẫu có hoàn lại, tính tỷ lệ OOB ≈ 1/e và kiểm chứng định lý giảm phương sai.',
+      },
+      {
+        unitId: 'm5-u4',
+        name: 'AdaBoost & XGBoost bậc hai',
+        role: 'Ghép tuần tự các cây yếu để sửa lỗi phần dư: AdaBoost tăng trọng số mẫu khó bằng hệ số α_m, còn XGBoost tối ưu trọng số lá w* = −G/(H+λ) theo khai triển bậc hai.',
+        breakIt:
+          'Dán nhãn sai 5% hồ sơ khiến AdaBoost dồn tỷ trọng trọng số rất lớn vào chính các hồ sơ sai nhãn đó; hoặc đặt λ = 0 trên lá ít mẫu làm trọng số lá XGBoost vọt lên quá lớn.',
+        rebuild:
+          'Hai bài tập “Tính hệ số α_m & Cập nhật trọng số mẫu trong AdaBoost” và “Trọng số lá tối ưu & Split Gain bậc hai của XGBoost” dựng lại hai cơ chế boosting cốt lõi này.',
+      },
+    ],
+  },
   units: [
     {
       id: 'm5-u1',

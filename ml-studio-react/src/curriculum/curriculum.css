@@ -1220,7 +1220,9 @@
   font-weight: 600;
 }
 .product-m3-contour,
-.product-m4-map {
+.product-m4-map,
+.product-m5-svg,
+.product-m6-svg {
   width: 100%;
   max-width: 100%;
   display: block;
