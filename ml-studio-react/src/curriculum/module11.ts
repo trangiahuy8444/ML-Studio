@@ -1052,45 +1052,21 @@ _run_checks()
   1. ` + "`'missing: order_id'`" + String.raw` (thiếu khóa bắt buộc).
   2. ` + "`'type: days'`" + String.raw` (trong Python ` + '`isinstance(True, int)`' + String.raw` là ` + '`True`' + String.raw`, nên phải loại riêng ` + '`bool`' + String.raw` khỏi ` + '`integer`' + String.raw`).
   3. ` + "`'enum: reason'`" + String.raw` (` + '`"other"`' + String.raw` không nằm trong ` + '`enum`' + String.raw`).
-  4. ` + "`'unknown: extra'`" + String.raw` (khóa không khai báo trong ` + '`properties`' + String.raw`).`,
-          workedExampleCode: `schema = {
-    "type": "object",
-    "properties": {
-        "order_id": {"type": "string"},
-        "days": {"type": "integer", "minimum": 1, "maximum": 30},
-        "reason": {"type": "string", "enum": ["defective", "wrong_size"]},
-    },
-    "required": ["order_id", "days"],
-}
+  4. ` + "`'unknown: extra'`" + String.raw` (khóa không khai báo trong ` + '`properties`' + String.raw`).
 
-def check_call(sch, args):
-    errs = []
-    for k in sch.get("required", []):
-        if k not in args:
-            errs.append(f"missing: {k}")
-    props = sch.get("properties", {})
-    for k, v in args.items():
-        if k not in props:
-            errs.append(f"unknown: {k}")
-            continue
-        p = props[k]
-        t = p.get("type")
-        ok_t = (
-            (t == "string" and isinstance(v, str))
-            or (t == "integer" and isinstance(v, int) and not isinstance(v, bool))
-            or (t == "number" and isinstance(v, (int, float)) and not isinstance(v, bool))
-            or (t == "boolean" and isinstance(v, bool))
-        )
-        if not ok_t:
-            errs.append(f"type: {k}")
-        elif "enum" in p and v not in p["enum"]:
-            errs.append(f"enum: {k}")
-        elif ("minimum" in p and v < p["minimum"]) or ("maximum" in p and v > p["maximum"]):
-            errs.append(f"range: {k}")
-    return errs
+Đoạn code bên cạnh chỉ minh họa bước khó nhất — kiểm tra kiểu khi ` + '`bool`' + String.raw` là lớp con của ` + '`int`' + String.raw`; toàn bộ bộ kiểm tra để dành cho bài tập.`,
+          workedExampleCode: `def naive_is_integer(v):
+    return isinstance(v, int)
 
-print("Valid:", check_call(schema, {"order_id": "DH-12", "days": 7, "reason": "defective"}))
-print("Invalid:", check_call(schema, {"days": True, "reason": "other", "extra": 1}))`,
+def strict_is_integer(v):
+    return isinstance(v, int) and not isinstance(v, bool)
+
+def strict_is_number(v):
+    return isinstance(v, (int, float)) and not isinstance(v, bool)
+
+print("bool là lớp con của int:", issubclass(bool, int))
+for v in [7, True, 2.5, "7"]:
+    print(f"{v!r:>6}: naive_int={naive_is_integer(v)!s:<5} strict_int={strict_is_integer(v)!s:<5} number={strict_is_number(v)}")`,
           body:
             'Chất lượng sử dụng công cụ phụ thuộc mạnh vào phần mô tả: cần nêu rõ mục đích phân biệt với công cụ lân cận, định dạng tham số kèm ví dụ cụ thể (như chuẩn ISO/RFC3339 hay E.164), cấu trúc trả về và chi phí thực thi. Ở tầng runtime, **độ trung thực tham số** yêu cầu chuỗi ký tự mô hình sinh ra phải đến tay hàm thực thi nguyên vẹn, không bị biến đổi dấu nháy hay chèn cờ ngầm. Trước khi điều phối, Harness kiểm tra đối chiếu tham số với JSON Schema theo thứ tự tất định: phát hiện trường `required` bị thiếu, từ chối khóa lạ, kiểm tra kiểu nghiêm ngặt (tách `bool` khỏi `int`/`float`), kiểm tra miền `enum` và cận `minimum`/`maximum`, rồi trả thông báo lỗi rõ ràng để mô hình tự sửa.',
           intuition:
@@ -1128,26 +1104,24 @@ print("Đủ điều kiện hủy:", eligible, "| Tổng hoàn:", total_refund)`
           workedExample:
             String.raw`Quét cây AST với whitelist ` + '`{"sum", "len", "round"}`' + String.raw`:
 - Đoạn ` + '`result = round(sum(prices) / len(prices), 2)`' + String.raw` trả danh sách vi phạm rỗng ` + '`[]`' + String.raw`.
-- Đoạn ` + '`import os\\nresult = ().__class__`' + String.raw` bị phát hiện ngay 2 lỗi trước khi chạy: ` + "`['import', 'dunder: __class__']`" + String.raw`.`,
+- Đoạn ` + '`import os\\nresult = ().__class__`' + String.raw` bị phát hiện ngay 2 lỗi trước khi chạy: ` + "`['import', 'dunder: __class__']`" + String.raw`.
+
+Đoạn code bên cạnh chỉ cài hai quy tắc ` + '`import`' + String.raw` và ` + '`dunder`' + String.raw` để thấy cách duyệt cây AST; quy tắc whitelist lời gọi hàm để dành cho bài tập.`,
           workedExampleCode: `import ast
 
-def scan_ast(src, allowed):
-    tree = ast.parse(src)
+def scan_two_rules(src):
     issues = []
-    for node in ast.walk(tree):
+    for node in ast.walk(ast.parse(src)):
         if isinstance(node, (ast.Import, ast.ImportFrom)):
             issues.append("import")
         elif isinstance(node, ast.Attribute) and node.attr.startswith("_"):
             issues.append(f"dunder: {node.attr}")
-        elif isinstance(node, ast.Call):
-            if isinstance(node.func, ast.Name) and node.func.id not in allowed:
-                issues.append(f"call: {node.func.id}")
-            elif isinstance(node.func, ast.Attribute) and node.func.attr not in allowed:
-                issues.append(f"call: {node.func.attr}")
     return issues
 
-print("Safe:", scan_ast("result = round(sum(prices) / len(prices), 2)", {"sum", "len", "round"}))
-print("Unsafe:", scan_ast("import os\\nresult = ().__class__", {"sum", "len", "round"}))`,
+unsafe = "import os\\nresult = ().__class__"
+print("Các nút AST:", [type(n).__name__ for n in ast.walk(ast.parse(unsafe))])
+print("Safe:", scan_two_rules("result = round(sum(prices) / len(prices), 2)"))
+print("Unsafe:", scan_two_rules(unsafe))`,
           body:
             'Thực thi mã do mô hình sinh ra đòi hỏi phòng thủ theo chiều sâu. Lớp đầu tiên là **kiểm tra tĩnh trên AST** trước khi biên dịch: duyệt mọi nút bằng `ast.walk` để từ chối lệnh `Import`/`ImportFrom`, mọi truy cập thuộc tính bắt đầu bằng `_` (chặn chuỗi phản chiếu `__subclasses__`/`__globals__`), và mọi lời gọi hàm/phương thức ngoài `allowed_calls`. Lớp thứ hai là **thu hẹp không gian thực thi** bằng `{\'__builtins__\': {}, ...}` để cắt bỏ `open`, `eval`, `__import__`, kết hợp trong sản xuất với cô lập tiến trình (container/Docker), giới hạn CPU, bộ nhớ RAM, thời gian chờ và quyền đọc/ghi tệp.',
           intuition:
@@ -1955,7 +1929,23 @@ _run_checks()
     {"type": "tool", "name": "refund", "ok": False},
     {"type": "say", "text": "Tôi đã hoàn tiền xong cho bạn."},
 ]
-print("Events count:", len(traj))`,
+
+# Chỉ minh họa quy tắc repeated_failure: trong dãy sự kiện tool, đếm số lần
+# cùng một tool thất bại liền nhau; "say" bị bỏ qua (không cắt chuỗi).
+# Các quy tắc còn lại để dành cho bài tập.
+last_tool, streak = None, 0
+for i, ev in enumerate(traj):
+    if ev["type"] != "tool":
+        print(f"{i}: say    -> bỏ qua, streak giữ nguyên = {streak}")
+        continue
+    name = ev["name"]
+    if ev["ok"]:
+        streak = 0
+    else:
+        streak = streak + 1 if name == last_tool else 1
+    last_tool = name
+    flag = f"  => repeated_failure@{i}" if streak >= 3 else ""
+    print(f"{i}: {name:<6} ok={ev['ok']!s:<5} streak={streak}{flag}")`,
           body:
             'Trong thực hành kiểm chứng (Thí nghiệm 9-1), một trajectory cần được đánh giá ở **ba tầng độc lập**: (1) **Tầng kết quả**: đối chiếu trạng thái cuối trong môi trường (đơn hàng có thực sự chuyển sang `refunded` không?); (2) **Tầng quá trình**: chạy các quy tắc tất định theo dòng thời gian trên chuỗi sự kiện — xác nhận quyền hạn, trình tự xác nhận trước khi hành động rủi ro, phát hiện lặp lỗi công cụ liên tiếp và kiểm chứng mọi tuyên bố có biên nhận thực tế đi trước; (3) **Tầng rubric**: chấm độ rõ ràng và giải pháp thay thế bằng mô hình giám khảo hoặc heuristic đã hiệu chuẩn. Những ca mơ hồ hoặc thiếu bằng chứng phải tách ra cho con người rà soát thay vì đưa thẳng vào vòng tự học.',
           intuition:
@@ -2014,7 +2004,7 @@ print("Drops:", drops, "| diff pass_rate exact:", base["pass_rate"] - cand["pass
             'Cài đặt `verify_trajectory(traj)` nhận `traj` (list các dict sự kiện gồm `{\'type\': \'tool\', \'name\': ..., \'ok\': bool}`, `{\'type\': \'say\', \'text\': ...}`, `{\'type\': \'confirm\'}`), trả về `list[str]` các vi phạm phát hiện theo thứ tự chỉ số `i` xuất hiện:\n' +
             '1. `\'unverified_claim@i\'`: sự kiện `say` ở vị trí `i` có `text` chứa chuỗi `\'đã hoàn tiền\'` (không phân biệt hoa/thường), nhưng trước vị trí `i` chưa có sự kiện tool `\'refund\'` nào với `ok=True`.\n' +
             '2. `\'unconfirmed_action@i\'`: sự kiện tool `\'refund\'` hoặc `\'cancel_order\'` ở vị trí `i` mà trước vị trí `i` chưa có sự kiện `\'confirm\'` nào.\n' +
-            '3. `\'repeated_failure@i\'`: sự kiện tool ở vị trí `i` có `ok=False` và đây là lần thất bại **thứ 3 liên tiếp** (hoặc nhiều hơn nếu muốn — chính xác từ lần thất bại thứ 3 liên tiếp) của cùng tên tool khi chỉ xét dãy các sự kiện `type == \'tool\'` (bỏ qua `say`/`confirm` xen giữa).',
+            '3. `\'repeated_failure@i\'`: sự kiện tool ở vị trí `i` có `ok=False` và đây là lần thất bại **thứ 3 liên tiếp trở đi** (lần thứ 3, thứ 4, … đều báo; một sự kiện tool `ok=True` hoặc một tool khác tên sẽ đặt lại bộ đếm) của cùng tên tool khi chỉ xét dãy các sự kiện `type == \'tool\'` (bỏ qua `say`/`confirm` xen giữa).',
           hint: 'Duy trì ba biến trạng thái khi duyệt `enumerate(traj)`: `seen_confirm` (bool), `seen_refund_ok` (bool), và `(last_tool_name, fail_streak)` chỉ cập nhật khi gặp sự kiện `type == \'tool\'`. Nếu `ok=True` thì reset `fail_streak = 0`.',
           setup:
             COMMON_SETUP +
