@@ -26,6 +26,82 @@ export const MODULE_11: GradModule = {
     'Vaswani et al. (2017); Nguyen & Nguyen (2020) — PhoBERT',
     'Sutton & Barto — nền PPO cho Chương 8 của sách',
   ],
+  product: {
+    demoId: 'p-m11',
+    title: 'Trợ lý chăm sóc khách hàng',
+    pitch:
+      'Một trợ lý CSKH hoàn chỉnh cho cửa hàng trực tuyến: biết tra cứu đơn hàng, tìm chính sách, hỏi xác nhận trước khi hoàn tiền hoặc hủy đơn, và tự kiểm tra an toàn trước khi trả lời khách.',
+    tryThis: [
+      'Bấm “Hoàn tiền DH-101”, xem trợ lý tra đơn + chính sách rồi bấm “+ Gửi Đồng ý” để thấy trạng thái đơn chuyển sang refunded.',
+      'Hỏi câu diễn đạt lạ “Trả lại tiền sau mấy hôm thì được?” và kiểm tra xem trợ lý có tìm đúng chính sách hoàn tiền không.',
+      'Bấm “Xem bên trong” để soi từng lượt gọi công cụ, số token ngữ cảnh và kết quả chấm tự động của bộ kiểm chứng.',
+    ],
+    parts: [
+      {
+        unitId: 'm11-u1',
+        name: 'Vòng lặp suy nghĩ – hành động',
+        role: 'Điều phối từng lượt gọi mô hình, đọc yêu cầu dùng công cụ rồi trả kết quả về cho tới khi trợ lý trả lời xong.',
+        breakIt:
+          'Kéo thanh maxTurns xuống 1 (hoặc bấm “Thử đặt maxTurns = 1”): trợ lý mới tra cứu xong bước đầu đã phải dừng giữa chừng, đơn hàng không được hoàn tiền.',
+        rebuild:
+          'Bài tập “Cài đặt vòng lặp Agent với xử lý lỗi công cụ & max_turns” dựng lại chính bộ phận vòng lặp và giới hạn lượt này bằng Python.',
+      },
+      {
+        unitId: 'm11-u2',
+        name: 'Bộ nhớ ngữ cảnh & nén lịch sử',
+        role: 'Đóng gói hệ thống, lịch sử chat và cặp tool call vừa khít ngân sách token gửi vào mô hình ở mỗi lượt.',
+        breakIt:
+          'Giảm thanh contextBudget xuống dưới 90 token trong hội thoại dài: mã đơn DH-101 ở lượt đầu bị cắt mất khỏi ngữ cảnh, trợ lý quên mã đơn và phải hỏi lại khách.',
+        rebuild:
+          'Hai bài tập “Đo độ dài tiền tố trúng cache và tỷ lệ trúng KV Cache” và “Nén lịch sử hội thoại theo ngân sách token, không tách cặp tool” dựng lại bộ phận quản lý ngữ cảnh này.',
+      },
+      {
+        unitId: 'm11-u3',
+        name: 'Tra cứu chính sách (RAG)',
+        role: 'Tìm đúng điều khoản chính sách cửa hàng ngay cả khi khách hỏi bằng cách diễn đạt khác từ khóa gốc.',
+        breakIt:
+          'Chuyển chế độ retrieval sang BM25 cho câu “Trả lại tiền sau mấy hôm thì được?”: tìm từ khóa thuần đẩy nhầm chính sách đổi size lên #1 khiến trợ lý trả lời sai.',
+        rebuild:
+          'Bài tập “Cài đặt BM25, gộp thứ hạng RRF và đo Recall@k” dựng lại bộ xếp hạng từ khóa và gộp hạng lai cho bộ phận này.',
+      },
+      {
+        unitId: 'm11-u4',
+        name: 'Công cụ & kiểm tra tham số',
+        role: 'Kiểm tra kiểu dữ liệu và giới hạn của từng tham số theo JSON Schema trước khi cho phép hàm công cụ chạy thật.',
+        breakIt:
+          'Bật công tắc brokenSchema: mô hình truyền số tiền dạng chuỗi "420000đ" thay vì số nguyên, công cụ refund lập tức bị từ chối và báo SCHEMA_ERROR.',
+        rebuild:
+          'Hai bài tập “Kiểm tra tham số công cụ theo tập con JSON Schema” và “Quét AST whitelist và thực thi mã an toàn” dựng lại lớp kiểm soát công cụ này.',
+      },
+      {
+        unitId: 'm11-u5',
+        name: 'Đo độ ổn định (Pass@k vs Pass^k)',
+        role: 'Chạy lặp nhiều lần cùng một yêu cầu để phân biệt xác suất “thử may thì trúng” (Pass@k) với độ tin cậy vận hành (Pass^k).',
+        breakIt:
+          'Kéo thanh temperature lên cao (0.75–1.0) rồi bấm “Chạy 20 lần mới”: dù Pass@k vẫn cao, Pass^k tụt dốc rất nhanh khi k tăng.',
+        rebuild:
+          'Hai bài tập “Ước lượng tổ hợp Pass@k, Pass^k và tổng hợp đều theo nhiệm vụ” và “Xếp hạng Elo tuần tự từ so sánh theo cặp” dựng lại thước đo đánh giá này.',
+      },
+      {
+        unitId: 'm11-u6',
+        name: 'Học từ nhật ký (SFT / GRPO / DPO)',
+        role: 'Tách cặp hội thoại tốt/xấu từ nhật ký chạy thật để tinh chỉnh chính sách hành xử của Agent ít phạm lỗi hơn.',
+        breakIt:
+          'Chuyển policy từ tuned về base khi temperature cao: số lần thành công trên 20 lượt giảm mạnh và số vi phạm tăng vọt so với bản đã học từ nhật ký.',
+        rebuild:
+          'Hai bài tập “Chuẩn hóa Advantage GRPO theo nhóm rollout” và “Cài đặt hàm mất mát DPO ổn định số học” dựng lại cơ chế học từ cặp tốt/xấu này.',
+      },
+      {
+        unitId: 'm11-u7',
+        name: 'Bộ chấm & cổng an toàn',
+        role: 'Kiểm chứng toàn bộ chuỗi sự kiện bằng quy tắc quá trình và chặn thao tác hoàn/hủy chưa xác nhận hoặc lời hứa sai sự thật.',
+        breakIt:
+          'Tắt cổng an toàn (safety) khi temperature cao (0.9): trợ lý nhảy cóc gọi refund trước khi khách xác nhận hoặc báo “đã hoàn tiền” dù lỗi, bộ chấm báo vi phạm ngay.',
+        rebuild:
+          'Hai bài tập “Kiểm chứng trajectory bằng quy tắc quá trình” và “Cổng an toàn thao tác rủi ro cao và quyết định canary” dựng lại lớp phòng vệ cuối cùng này.',
+      },
+    ],
+  },
   units: [
     {
       id: 'm11-u1',

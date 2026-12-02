@@ -14,6 +14,9 @@ import type { GradModule, GradResourceItem, GradUnit } from './types.ts';
 export type {
   GradExercise,
   GradModule,
+  GradProduct,
+  GradProductDemoId,
+  GradProductPart,
   GradReference,
   GradResourceItem,
   GradSection,
