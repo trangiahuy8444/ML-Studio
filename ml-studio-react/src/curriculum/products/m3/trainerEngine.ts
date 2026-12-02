@@ -687,13 +687,16 @@ export function stepOptimizer(
         let eta = state.lr;
         let tries = 0;
         let candidate = wNext;
+        // Dung sai làm tròn số thực: khi đã sát đáy, mức giảm Armijo đòi hỏi nhỏ hơn độ chính xác
+        // của float64, nên nếu không có dung sai thì mỗi bước sẽ thử vô ích hàng chục lần.
+        const roundTol = 1e-12 * Math.max(1, Math.abs(ev.loss));
         while (tries < 60) {
           tries += 1;
           candidate = state.w.map((wj, j) => wj - eta * g[j]);
           const fCand = evaluateLossOnly(dataset, state.task, candidate);
           if (
             Number.isFinite(fCand) &&
-            fCand <= ev.loss - state.armijoC * eta * gnorm2
+            fCand <= ev.loss - state.armijoC * eta * gnorm2 + roundTol
           ) {
             break;
           }
