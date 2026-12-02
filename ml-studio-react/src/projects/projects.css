@@ -208,3 +208,52 @@ figcaption{font-size:12px;color:var(--text-2)}figcaption b{color:var(--text)}
 /* Dự án giá nhà ở chế độ học ngược: ẩn lời dẫn gốc ngay sau lời dẫn ngược */
 .housing-rev .project-controls>.step-intro+p{display:none}
 .housing-rev .project-controls{display:flex;flex-direction:column;gap:12px}
+
+/* Dự án Trajectory */
+.traj-btn-row{display:flex;flex-wrap:wrap;gap:8px}
+.traj-btn-col{display:flex;flex-direction:column;gap:8px}
+.traj-judge-list li{grid-template-columns:1fr}
+.traj-judge-copy{display:flex;flex-direction:column;gap:4px}
+.traj-judge-copy .eyebrow{margin:0;color:var(--accent)}
+.traj-good{color:var(--green) !important}
+.traj-bad{color:var(--pink) !important}
+.traj-table{width:100%;border-collapse:collapse;font-size:12.5px}
+.traj-table th,.traj-table td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+.traj-table th{font-size:11.5px;color:var(--text-3);font-weight:600}
+.traj-table code,.traj-timeline code,.traj-code-bad{font-family:var(--mono);font-size:12px;background:var(--surface-3);padding:2px 6px;border-radius:5px;color:var(--text)}
+.traj-code-bad{color:var(--pink);background:rgba(242,141,185,.12);border:1px solid rgba(242,141,185,.35);margin-right:4px;display:inline-block;margin-bottom:3px}
+.traj-row-bad{background:rgba(242,141,185,.12)}
+.traj-row-warn{background:rgba(255,209,115,.1)}
+.traj-badge{display:inline-flex;align-items:center;padding:3px 8px;border-radius:999px;font-size:11.5px;font-weight:600;border:1px solid var(--line-strong);background:var(--surface-3);color:var(--text-2);white-space:nowrap}
+.traj-badge.good{color:var(--green);border-color:rgba(132,224,168,.5);background:rgba(132,224,168,.12)}
+.traj-badge.bad{color:var(--pink);border-color:rgba(242,141,185,.55);background:rgba(242,141,185,.14)}
+.traj-badge.warn{color:var(--gold);border-color:rgba(255,209,115,.5);background:rgba(255,209,115,.12)}
+.traj-rules{display:flex;flex-direction:column;gap:6px;padding:10px 12px;border-radius:10px;background:var(--surface-2);border:1px solid var(--line)}
+.traj-rules-head{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.traj-rules-head .eyebrow{margin:0}
+.traj-rules .check-line{align-items:flex-start;font-size:12.5px}
+.traj-rules .check-line small{color:var(--text-3)}
+.traj-timeline-wrap,.traj-summary-wrap,.traj-challenge-list{display:flex;flex-direction:column;gap:12px;width:100%}
+.traj-meta-bar{display:flex;flex-direction:column;gap:3px;padding:10px 12px;border-radius:10px;background:var(--surface-2);border:1px solid var(--line)}
+.traj-outcome-banner{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:10px;border:1px solid rgba(242,141,185,.55);background:rgba(242,141,185,.1);font-size:12.5px}
+.traj-timeline{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.traj-ev{display:grid;grid-template-columns:42px 1fr;gap:10px;align-items:start;padding:10px 12px;border-radius:10px;background:var(--surface-2);border:1px solid var(--line)}
+.traj-ev.bad{border-color:rgba(242,141,185,.7);background:rgba(242,141,185,.08)}
+.traj-idx{font-family:var(--mono);font-size:12px;color:var(--text-3);padding-top:2px}
+.traj-ev-body{display:flex;flex-direction:column;gap:6px}
+.traj-ev-head{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.traj-kind{font-size:10.5px;font-weight:700;letter-spacing:.04em;padding:2px 7px;border-radius:5px;background:var(--surface-3);color:var(--text-2)}
+.traj-kind.tool.ok{color:var(--green)}
+.traj-kind.tool.fail{color:var(--pink)}
+.traj-kind.confirm{color:var(--accent)}
+.traj-kind.say{color:var(--gold)}
+.traj-ev-errs{display:flex;flex-wrap:wrap;gap:6px}
+.traj-challenge{display:flex;flex-direction:column;gap:8px;padding:12px;border-radius:10px;border:1px solid var(--line);background:var(--surface-2)}
+.traj-challenge.solved{border-color:rgba(132,224,168,.55);background:rgba(132,224,168,.06)}
+.traj-challenge-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px}
+.traj-vs{display:flex;align-items:center;gap:6px;font-size:12px}
+.traj-challenge-diff{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.traj-challenge-diff .eyebrow{display:block;margin:0 0 4px}
+.traj-mini-events{display:flex;flex-wrap:wrap;gap:6px;font-size:11.5px;color:var(--text-3);margin:0}
+.traj-mini-events span{background:var(--surface-3);padding:2px 7px;border-radius:5px}
+@media (max-width:700px){.traj-challenge-diff{grid-template-columns:1fr}}

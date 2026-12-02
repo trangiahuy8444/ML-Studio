@@ -2,6 +2,7 @@ import { ArrowRight, BookOpen, ChartLine, CheckCircle, FlaskConical, Library, Ma
 import { useState } from 'react';
 import { GRAD_MODULES, allReadyUnits } from '../curriculum';
 import { isUnitComplete, loadGradProgress } from '../curriculum/CurriculumPages';
+import { PROJECTS } from '../projects/chapters';
 import type { Progress, Route } from '../types';
 
 /** Màu sắc đại diện cho các học phần trên nền tối. */
@@ -197,7 +198,7 @@ export function Home({ navigate }: { progress?: Progress; navigate: (r: Route, a
           </button>
           <button className="lab-card" onClick={() => navigate({ kind: 'projects' })}>
             <FlaskConical size={22} />
-            <strong>9 Dự án thực nghiệm ML</strong>
+            <strong>{Object.keys(PROJECTS).length} Dự án thực nghiệm ML</strong>
             <span>Từ dữ liệu y tế, NLP lọc thư rác, chữ số viết tay đến bài toán Bandit/RL.</span>
           </button>
           <button className="lab-card" onClick={() => navigate({ kind: 'py' })}>
