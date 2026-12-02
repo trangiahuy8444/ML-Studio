@@ -36,6 +36,55 @@ export const MODULE_02: GradModule = {
     'ISLR 7th Printing — Ch. 3, Ch. 4, Ch. 6 (Linear Models & Regularization)',
     'Kevin P. Murphy — Probabilistic Machine Learning (Ch. 10–12)',
   ],
+  product: {
+    demoId: 'p-m2',
+    title: 'Bảng dự báo bán hàng',
+    pitch:
+      'Chọn ngân sách quảng cáo, mức giảm giá và bối cảnh ngày mai (cuối tuần / trời mưa) để dự báo đồng thời doanh thu, xác suất một khách ghé sẽ mua, nhóm hàng được ưa chuộng nhất và số đơn kỳ vọng — chạy trên 180 ngày lịch sử giả lập cố định.',
+    tryThis: [
+      'Tăng Chi quảng cáo và Mức giảm giá, đồng thời bật Cuối tuần để xem cả 4 chỉ số dự báo nhảy đồng loạt.',
+      'Bật Trời mưa vào ngày thường ít quảng cáo để quan sát xác suất mua giảm mạnh và số đơn dự kiến co về sát 1–2 đơn.',
+      'Mở nắp Lớp 1 → Lớp 4 để thử thêm cột trùng lặp gây sụp đổ phương trình chuẩn, thêm 30 đặc trưng nhiễu, đẩy logit lên +800 và xem OLS dự báo số đơn âm.',
+    ],
+    parts: [
+      {
+        unitId: 'm2-u1',
+        name: 'Đường dự báo doanh thu & điểm đòn bẩy (OLS / SVD)',
+        role: 'Chiếu vector doanh thu lên không gian đặc trưng để ước lượng tác động từng biến và đo mức độ kéo lệch (leverage) của từng ngày.',
+        breakIt:
+          'Bật “Thêm cột trùng lặp (chi QC nghìn đồng)” để tạo đa cộng tuyến hoàn hảo khiến phương trình chuẩn sụp đổ trong khi SVD vẫn ổn; hoặc bỏ ngày lễ #90 để thấy độ dốc chi quảng cáo đổi rõ rệt.',
+        rebuild:
+          'Hai bài tập “Khớp OLS bằng SVD (An toàn khi đa cộng tuyến / thiếu hạng)” và “Ma trận chiếu Hat Matrix, Leverage & Bậc tự do” dựng lại bộ giải ổn định hạng và thước đo leverage này.',
+      },
+      {
+        unitId: 'm2-u2',
+        name: 'Chống học vẹt khi nhiều đặc trưng (Ridge & Lasso)',
+        role: 'Co trọng số của các biến nhiễu không liên quan để bảng dự báo giữ được độ chính xác trên các ngày tương lai.',
+        breakIt:
+          'Giữ “Thêm 30 đặc trưng nhiễu” và kéo thanh λ về 0: mô hình học vẹt nhiễu trên tập train làm lỗi test tăng cao; tăng λ cho Lasso sẽ thấy phần lớn đặc trưng nhiễu bị đưa về đúng 0.',
+        rebuild:
+          'Hai bài tập “Nghiệm đóng Ridge có tâm hóa (Không phạt hệ số chặn)” và “Toán tử Soft-Thresholding & Coordinate Descent cho Lasso” dựng lại hai cơ chế phạt L2 và L1 này.',
+      },
+      {
+        unitId: 'm2-u3',
+        name: 'Xác suất mua & nhóm hàng (Logistic / Softmax)',
+        role: 'Chuyển điểm số tuyến tính thành xác suất khách mua (nhị phân) và phân bố xác suất qua 3 nhóm hàng (đa lớp) bằng Log-Sum-Exp.',
+        breakIt:
+          'Đẩy thanh logit boost lên +800 (hoặc bấm nút đặt +800): công thức ngây thơ lập tức tràn số thành NaN / Infinity, còn công thức Log-Sum-Exp vẫn cho xác suất cộng lại đúng bằng 1.',
+        rebuild:
+          'Hai bài tập “Binary Cross-Entropy & Gradient ổn định số tuyệt đối” và “Softmax & Cross-Entropy đa lớp bằng Log-Sum-Exp” dựng lại tầng tính xác suất chống tràn số này.',
+      },
+      {
+        unitId: 'm2-u4',
+        name: 'Đếm số đơn mỗi ngày (Poisson GLM)',
+        role: 'Dự báo dữ liệu đếm không âm bằng hàm liên kết log exp(Xw) thay vì để đường thẳng tuyến tính chạy xuống số âm.',
+        breakIt:
+          'Bấm “Chọn ngày vắng trời mưa”: hồi quy OLS dự báo số đơn âm vô nghĩa trên những ngày ít khách, trong khi Poisson GLM luôn giữ mọi dự báo lớn hơn 0.',
+        rebuild:
+          'Bài tập “Poisson Regression GLM: Negative Log-Likelihood & Gradient” dựng lại hàm mất mát và gradient cho bộ đếm số đơn này.',
+      },
+    ],
+  },
   units: [
     {
       id: 'm2-u1',

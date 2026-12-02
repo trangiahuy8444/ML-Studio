@@ -2,16 +2,25 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { GRAD_MODULES, getModule } from '../src/curriculum/index.ts';
 
-test('only Module 11 has product in Batch 1 and Modules 1-10 remain without product', () => {
-  for (let id = 1; id <= 10; id++) {
+test('Modules 1, 2 and 11 have product in Batch 2 while Modules 3-10 remain without product', () => {
+  const expected = new Map([
+    [1, { demoId: 'p-m1', title: 'Ứng dụng định giá nhà có khoảng tin cậy' }],
+    [2, { demoId: 'p-m2', title: 'Bảng dự báo bán hàng' }],
+    [11, { demoId: 'p-m11', title: 'Trợ lý chăm sóc khách hàng' }],
+  ]);
+
+  for (const [id, info] of expected.entries()) {
+    const mod = getModule(id);
+    assert(mod?.product, `Module ${id} must define product`);
+    assert.equal(mod.product.demoId, info.demoId);
+    assert.equal(mod.product.title, info.title);
+  }
+
+  for (let id = 3; id <= 10; id++) {
     const mod = getModule(id);
     assert(mod, `Module ${id} should exist`);
     assert.equal(mod.product, undefined, `Module ${id} must not have product yet`);
   }
-  const m11 = getModule(11);
-  assert(m11?.product, 'Module 11 must define product');
-  assert.equal(m11.product.demoId, 'p-m11');
-  assert.equal(m11.product.title, 'Trợ lý chăm sóc khách hàng');
 });
 
 test('every module with product maps each unit 1-to-1 in order with non-empty fields', () => {

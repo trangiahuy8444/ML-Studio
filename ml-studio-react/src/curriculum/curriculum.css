@@ -988,3 +988,226 @@
   border-color: rgba(251, 113, 133, 0.45);
   color: #fb7185;
 }
+
+/* Shared product layout & responsive primitives (Đợt 2+) */
+.product-shell {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  margin-top: 12px;
+  min-width: 0;
+}
+.product-shell > * {
+  min-width: 0;
+}
+.product-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr));
+  gap: 14px;
+  align-items: start;
+  min-width: 0;
+}
+.product-grid > * {
+  min-width: 0;
+}
+.product-stats-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr));
+  gap: 10px;
+  min-width: 0;
+}
+.product-stats-grid > * {
+  min-width: 0;
+}
+.product-stat {
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 3px;
+  min-width: 0;
+}
+.product-stat-label {
+  font-size: 11.5px;
+  color: var(--text-3);
+}
+.product-stat-value {
+  font-size: 1.08rem;
+  font-weight: 700;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+  word-break: break-word;
+}
+.product-stat-sub {
+  font-size: 11.5px;
+  color: var(--text-2);
+}
+.product-controls {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(210px, 100%), 1fr));
+  gap: 12px;
+  min-width: 0;
+}
+.product-controls > * {
+  min-width: 0;
+}
+.product-control {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+  font-size: 12.5px;
+  color: var(--text-2);
+  min-width: 0;
+}
+.product-control > span {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+}
+.product-control input[type='range'] {
+  width: 100%;
+  min-width: 0;
+}
+.product-control select,
+.product-control input[type='number'] {
+  width: 100%;
+  min-width: 0;
+  padding: 7px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--line-strong);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 13px;
+}
+.product-toggle-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  min-width: 0;
+}
+.product-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  font-size: 12.5px;
+  color: var(--text-2);
+  cursor: pointer;
+  min-width: 0;
+}
+.product-toggle input {
+  accent-color: var(--accent);
+}
+.product-table-wrap {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+  min-width: 0;
+}
+.product-table-wrap .grad-table {
+  margin-top: 0;
+}
+.product-chart-wrap {
+  width: 100%;
+  min-width: 0;
+  overflow: hidden;
+  border-radius: 10px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  padding: 6px;
+}
+.product-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 600;
+  border: 1px solid var(--line);
+}
+.product-badge.narrow {
+  background: rgba(132, 224, 168, 0.12);
+  border-color: rgba(132, 224, 168, 0.45);
+  color: #84e0a8;
+}
+.product-badge.medium {
+  background: rgba(255, 209, 115, 0.12);
+  border-color: rgba(255, 209, 115, 0.45);
+  color: #ffd173;
+}
+.product-badge.wide {
+  background: rgba(251, 113, 133, 0.12);
+  border-color: rgba(251, 113, 133, 0.45);
+  color: #fb7185;
+}
+.product-hero-box {
+  padding: 14px;
+  border-radius: 10px;
+  background: rgba(66, 211, 229, 0.08);
+  border: 1px solid rgba(66, 211, 229, 0.32);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+  min-width: 0;
+}
+.product-hero-price {
+  font-size: 1.45rem;
+  font-weight: 700;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+.product-chip-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
+}
+.product-chip {
+  padding: 4px 8px;
+  border-radius: 6px;
+  font-size: 11.5px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--text-2);
+  font-variant-numeric: tabular-nums;
+}
+.product-chip.kept {
+  border-color: rgba(132, 224, 168, 0.45);
+  background: rgba(132, 224, 168, 0.1);
+  color: #84e0a8;
+}
+.product-chip.zeroed {
+  opacity: 0.6;
+}
+.product-m1-vector-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(130px, 100%), 1fr));
+  gap: 8px;
+  min-width: 0;
+}
+.product-m2-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(145px, 100%), 1fr));
+  gap: 10px;
+  min-width: 0;
+}
+
+/* Nút "bài trước / bài sau" có tên dài: cho xuống dòng thay vì tràn ngang trên màn hình hẹp. */
+.previous-next {
+  flex-wrap: wrap;
+}
+.previous-next > button {
+  max-width: 100%;
+  white-space: normal;
+  text-align: left;
+}
