@@ -1211,3 +1211,17 @@
   white-space: normal;
   text-align: left;
 }
+
+/* Nút pill đang chọn & kiểu riêng nhẹ cho Đợt 3 (HP 3 & HP 4) */
+.product-pill-btn.active {
+  border-color: var(--accent);
+  background: rgba(66, 211, 229, 0.12);
+  color: var(--text);
+  font-weight: 600;
+}
+.product-m3-contour,
+.product-m4-map {
+  width: 100%;
+  max-width: 100%;
+  display: block;
+}
