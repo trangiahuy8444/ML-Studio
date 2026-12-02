@@ -36,6 +36,55 @@ export const MODULE_03: GradModule = {
     'Vũ Hữu Tiệp — Machine Learning cơ bản (Chương 7–8: Gradient Descent & Bài toán Tối ưu Lồi)',
     'Stanford CS229 — Machine Learning Complete Notes (Part I: Newton Method)',
   ],
+  product: {
+    demoId: 'p-m3',
+    title: 'Máy huấn luyện mô hình',
+    pitch:
+      'Giao cho máy một bài toán thật từ 414 căn hộ UCI (dự đoán giá nhà bằng MSE, hoặc đoán nhà đắt/rẻ trên trung vị bằng Logistic L2), chọn 1–3 bộ tối ưu để chạy cùng lúc và quan sát đường loss, quỹ đạo trên bản đồ đường đồng mức cùng số lần tính gradient.',
+    tryThis: [
+      'Chọn GD, Momentum và Adam trên bài toán Giá nhà, bật/tắt chuẩn hóa để xem sự khác biệt tốc độ hội tụ.',
+      'Kéo tốc độ học vượt ngưỡng an toàn 1/L để xem GD phân kỳ, rồi thử bật Armijo để máy tự cứu.',
+      'Chuyển sang bài toán Nhà đắt hay rẻ và so sánh Newton/IRLS (hội tụ bậc hai trong 5 bước) với GD (200 bước).',
+    ],
+    parts: [
+      {
+        unitId: 'm3-u1',
+        name: 'Hình dạng mặt lỗi & Số điều kiện κ(H)',
+        role: 'Đo độ cong cực đại L, cực tiểu μ và số điều kiện κ từ phổ trị riêng Hessian (2AᵀA/n) để biết mặt lỗi tròn hay dẹt.',
+        breakIt:
+          'Tắt chuẩn hóa Z-score: cột khoảng cách MRT hàng nghìn mét đẩy κ từ khoảng 4,08 vọt lên khoảng 2,59·10⁷, đường đồng mức dẹt như sợi chỉ khiến GD dao động chậm chạp.',
+        rebuild:
+          'Bài tập “Phân tích phổ Hessian & Số điều kiện κ(H)” dựng lại chính phép tính trị riêng μ, L và κ cho ma trận Hessian.',
+      },
+      {
+        unitId: 'm3-u2',
+        name: 'Bước đi Gradient Descent & Armijo Backtracking',
+        role: 'Giữ bước nhảy η dưới ngưỡng an toàn 1/L hoặc dùng tìm bước Armijo để bảo đảm mỗi bước đều làm giảm hàm lỗi.',
+        breakIt:
+          'Kéo tốc độ học η vượt ngưỡng 1/L (khoảng 0,624 khi đã chuẩn hóa): GD bước cố định nhảy vọt qua đáy làm loss bùng nổ, trong khi bật Armijo tự thu nhỏ bước và cứu hội tụ.',
+        rebuild:
+          'Bài tập “Gradient Descent kết hợp Armijo Backtracking Line Search” cài đặt lại đúng cơ chế co bước tự động bảo toàn giảm đơn điệu này.',
+      },
+      {
+        unitId: 'm3-u3',
+        name: 'Động lực học bậc nhất: SGD, Momentum & Adam',
+        role: 'Dùng quán tính Heavy-ball giảm dao động ngang và ước lượng momen bậc hai thích nghi (Adam) để tự co giãn từng trục đặc trưng.',
+        breakIt:
+          'Tắt chuẩn hóa và chạy 1000 bước: GD ở tốc độ học an toàn vẫn bò chậm (MSE còn >1000) trong khi Adam tiến sát đích; hoặc đặt batch = 1 với tốc độ học lớn làm SGD nhảy loạn vì phương sai nhiễu.',
+        rebuild:
+          'Hai bài tập “Cài đặt Adam có hiệu chỉnh thiên lệch (Bias Correction)” và “Mini-batch SGD với Heavy-Ball Momentum cho Hồi quy tuyến tính” dựng lại hai bộ tối ưu chủ lực này.',
+      },
+      {
+        unitId: 'm3-u4',
+        name: 'Bước nhảy bậc hai Newton–Raphson / IRLS',
+        role: 'Nhân ngược Hessian H⁻¹ để triệt tiêu ảnh hưởng của số điều kiện κ, đạt hội tụ bậc hai trên Logistic và hội tụ đúng 1 bước trên MSE.',
+        breakIt:
+          'So sánh trực tiếp với GD trên bài toán “Nhà đắt hay rẻ”: GD sau 200 bước vẫn còn thua Newton/IRLS chỉ sau 5 bước (độ lớn gradient tụt hàng triệu lần).',
+        rebuild:
+          'Bài tập “Newton–Raphson / IRLS cho Logistic Regression có phạt L2” dựng lại bộ giải bậc hai giải hệ H·Δθ = g ở mỗi bước.',
+      },
+    ],
+  },
   units: [
     {
       id: 'm3-u1',

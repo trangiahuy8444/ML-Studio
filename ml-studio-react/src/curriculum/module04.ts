@@ -20,6 +20,46 @@ export const MODULE_04: GradModule = {
     'Kevin P. Murphy — Probabilistic Machine Learning (Ch. 9: Discriminant Analysis & Naive Bayes; Ch. 17: Kernel Methods)',
     'Vũ Hữu Tiệp — Machine Learning cơ bản (Chương 19–22: SVM, Soft-Margin & Kernel SVM)',
   ],
+  product: {
+    demoId: 'p-m4',
+    title: 'Hệ thống sàng lọc khối u',
+    pitch:
+      'Nhập hai chỉ số chuẩn hóa (bán kính trung bình và độ sần bề mặt) để nhận kết luận sàng lọc cùng xác suất nghi ác tính và vị trí ca bệnh trên bản đồ 569 ca thật (Breast Cancer Wisconsin), kiểm tra độ nhạy và số ca ác tính bị bỏ sót trên tập test.',
+    tryThis: [
+      'Kéo hai thanh Bán kính và Độ sần, rồi thử hạ “Ngưỡng nghi ngờ” xuống 30% để xem số ca ác tính bị bỏ sót (FN) giảm ra sao.',
+      'Chuyển qua 4 mô hình (LDA, Naive Bayes, SVM tuyến tính, Kernel RBF) để quan sát sự thay đổi vùng quyết định.',
+      'Mở nắp Lớp 1 → Lớp 3 để tắt làm mượt Laplace (α = 0), kéo phạt C của SVM về hai cực, hoặc thử RBF trên dữ liệu vành khuyên.',
+    ],
+    parts: [
+      {
+        unitId: 'm4-u1',
+        name: 'Mô hình sinh (LDA & Naive Bayes) vs Logistic',
+        role: 'Học phân bố từng lớp p(x|y) và tiên nghiệm p(y) để đổi tỷ lệ bệnh cộng đồng π không cần huấn luyện lại, hoặc dự đoán theo bảng xác suất chia ngăn.',
+        breakIt:
+          'Đặt hệ số làm mượt Laplace α = 0 cho Naive Bayes: bất kỳ ca nào rơi vào ngăn có số đếm bằng 0 ở một lớp sẽ ra xác suất 0 (log = −∞), phủ quyết toàn bộ bằng chứng còn lại.',
+        rebuild:
+          'Hai bài tập “Binary LDA bằng Pooled Covariance MLE” và “Multinomial Naive Bayes với Làm mượt Laplace (Log-Space)” dựng lại hai bộ phân loại sinh cốt lõi này.',
+      },
+      {
+        unitId: 'm4-u2',
+        name: 'Lề an toàn Soft-Margin SVM & Đối ngẫu KKT',
+        role: 'Tìm ranh giới có hành lang lề 2/‖w‖ rộng nhất trên các điểm tựa sát biên và đối chiếu nghiệm primal với khôi phục KKT w = Σ αᵢ yᵢ xᵢ.',
+        breakIt:
+          'Kéo C thật lớn (100): lề bị ép hẹp và lệch theo vài ca khó; kéo C thật nhỏ (0,01): lề phình rộng quá mức khiến nhiều ca phạm lề và độ chính xác test tụt xuống.',
+        rebuild:
+          'Hai bài tập “Bước Subgradient Descent trên Soft-Margin SVM Primal” và “Khôi phục Primal (w, b) từ Nghiệm Đối ngẫu α & Điều kiện KKT” dựng lại cả hai góc nhìn Primal và Dual của SVM.',
+      },
+      {
+        unitId: 'm4-u3',
+        name: 'Kernel RBF & Ranh giới phi tuyến',
+        role: 'Dùng hàm nhân Gaussian K(x, z) = exp(−γ‖x − z‖²) để uốn cong vùng quyết định bao trọn các cụm dữ liệu không tách được bằng đường thẳng.',
+        breakIt:
+          'Kéo γ thật lớn (100): mỗi điểm train thành một “hòn đảo” riêng (train 100% nhưng test tụt mạnh); hoặc dùng mô hình tuyến tính trên dữ liệu vành khuyên chỉ đạt khoảng 50%.',
+        rebuild:
+          'Bài tập “Vectorized RBF Kernel & Kernel Ridge Regression” dựng lại ma trận nhân RBF và nghiệm đóng (K + λI)⁻¹y cho ranh giới cong này.',
+      },
+    ],
+  },
   units: [
     {
       id: 'm4-u1',

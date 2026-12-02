@@ -126,7 +126,7 @@ export interface GradUnit {
   seminar: GradSeminar[];
 }
 
-export type GradProductDemoId = 'p-m1' | 'p-m2' | 'p-m11';
+export type GradProductDemoId = 'p-m1' | 'p-m2' | 'p-m3' | 'p-m4' | 'p-m11';
 
 export interface GradProductPart {
   unitId: string;
