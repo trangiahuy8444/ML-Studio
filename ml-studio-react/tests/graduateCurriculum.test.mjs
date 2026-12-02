@@ -20,8 +20,8 @@ test('graduate curriculum defines 11 contiguous modules within graduate CS scope
   assert(GRAD_RESOURCES.length >= 8);
 });
 
-test('Modules 1 to 11 have 44 complete graduate units with theory, references, exercises and seminar', () => {
-  const expectedCounts = { 1: 4, 2: 4, 3: 4, 4: 3, 5: 4, 6: 4, 7: 4, 8: 5, 9: 4, 10: 5, 11: 3 };
+test('Modules 1 to 11 have 48 complete graduate units with theory, references, exercises and seminar', () => {
+  const expectedCounts = { 1: 4, 2: 4, 3: 4, 4: 3, 5: 4, 6: 4, 7: 4, 8: 5, 9: 4, 10: 5, 11: 7 };
   for (const [modIdStr, count] of Object.entries(expectedCounts)) {
     const modId = Number(modIdStr);
     const mod = getModule(modId);
@@ -39,8 +39,8 @@ test('Modules 1 to 11 have 44 complete graduate units with theory, references, e
   );
 
   const ready = allReadyUnits();
-  assert.equal(ready.length, 44);
-  assert.equal(ready.reduce((sum, u) => sum + u.exercises.length, 0), 60);
+  assert.equal(ready.length, 48);
+  assert.equal(ready.reduce((sum, u) => sum + u.exercises.length, 0), 68);
 
   for (const u of ready) {
     assert(u.outcomes.length >= 3, `${u.id} outcomes`);
@@ -68,6 +68,10 @@ test('Modules 1 to 11 have 44 complete graduate units with theory, references, e
   assert(getUnit('m9-u3')?.unit.title.includes('GAT'));
   assert(getUnit('m10-u4')?.unit.title.includes('PPO'));
   assert(getUnit('m11-u3')?.unit.title.includes('RAG'));
+  assert(getUnit('m11-u4')?.unit.title.includes('Công cụ'));
+  assert(getUnit('m11-u5')?.unit.title.includes('Pass^k'));
+  assert(getUnit('m11-u6')?.unit.title.includes('GRPO'));
+  assert(getUnit('m11-u7')?.unit.title.includes('an toàn'));
 });
 
 test('graduate curriculum routes round-trip and invalid module ids fall back to home', () => {
@@ -83,15 +87,14 @@ test('graduate curriculum routes round-trip and invalid module ids fall back to 
   }
 });
 
-test('Module 11 (AI Agent Book) is ready with units 11.1–11.3, 4 planned topics and attribution', () => {
+test('Module 11 (AI Agent Book) is ready with all 7 units m11-u1..m11-u7 and attribution', () => {
   const mod = getModule(11);
   assert(mod);
   assert.equal(mod.status, 'ready');
   assert.deepEqual(
     mod.units.map((u) => u.id),
-    ['m11-u1', 'm11-u2', 'm11-u3'],
+    ['m11-u1', 'm11-u2', 'm11-u3', 'm11-u4', 'm11-u5', 'm11-u6', 'm11-u7'],
   );
-  assert.equal(mod.plannedTopics?.length, 4);
-  mod.plannedTopics.forEach((topic, idx) => assert(topic.startsWith(`Bài 11.${idx + 4} ·`), topic));
+  assert.equal(mod.plannedTopics?.length ?? 0, 0);
   assert(mod.sources.some((s) => s.includes('AI Agent Book') && s.includes('Apache-2.0')));
 });
