@@ -4,14 +4,17 @@ import {
   ArrowRight,
   BookOpen,
   CheckCircle,
+  ChevronDown,
   ChevronRight,
   Circle,
   Code2,
   Download,
   FlaskConical,
+  Layers,
   Play,
   RotateCcw,
   Sparkles,
+  Wrench,
 } from 'lucide-react';
 import { MathBlock, MathText } from '../components/MathText';
 import { PythonEditor } from '../components/PythonEditor';
@@ -19,6 +22,7 @@ import { download } from '../lib/domain';
 import { PythonKernel } from '../lib/kernel';
 import type { Output, Route } from '../types';
 import { GradSimulation } from './GradSimulations';
+import { GradProductDemo } from './products/GradProductDemo';
 import { UnitSymbolGlossary } from './MathGlossary';
 import { GRAD_MODULES, allReadyUnits, getModule, getUnit } from './index';
 import type { GradExercise, GradSection, GradUnit } from './types';
@@ -394,6 +398,31 @@ export function ModulePage({ id, navigate }: { id: number; navigate: Nav }) {
     );
   }
 
+  const product = mod.product;
+  const partMap = new Map(product?.parts.map((p, idx) => [p.unitId, { part: p, layer: idx + 1 }]) ?? []);
+
+  const outcomesPanel = (
+    <section className="panel" style={product ? { marginTop: 22 } : undefined}>
+      <span className="eyebrow">Chuẩn đầu ra học phần</span>
+      <h2>Kiến thức &amp; Năng lực đạt được</h2>
+      <ul className="outcomes big" style={{ marginTop: 12 }}>
+        {mod.outcomes.map((outcome) => (
+          <li key={outcome}>
+            <CheckCircle size={15} style={{ color: mod.color, flexShrink: 0 }} />
+            <MathText text={outcome} />
+          </li>
+        ))}
+      </ul>
+      <div className="module-sources" style={{ marginTop: 16 }}>
+        {mod.sources.map((src) => (
+          <span className="chip" key={src}>
+            {src}
+          </span>
+        ))}
+      </div>
+    </section>
+  );
+
   return (
     <div style={{ ['--phase' as string]: mod.color }}>
       <header className="page-heading">
@@ -405,58 +434,61 @@ export function ModulePage({ id, navigate }: { id: number; navigate: Nav }) {
         <p>{mod.overview}</p>
       </header>
 
-      <section className="panel">
-        <span className="eyebrow">Chuẩn đầu ra học phần</span>
-        <h2>Kiến thức &amp; Năng lực đạt được</h2>
-        <ul className="outcomes big" style={{ marginTop: 12 }}>
-          {mod.outcomes.map((outcome) => (
-            <li key={outcome}>
-              <CheckCircle size={15} style={{ color: mod.color, flexShrink: 0 }} />
-              <MathText text={outcome} />
-            </li>
-          ))}
-        </ul>
-        <div className="module-sources" style={{ marginTop: 16 }}>
-          {mod.sources.map((src) => (
-            <span className="chip" key={src}>
-              {src}
-            </span>
-          ))}
-        </div>
-      </section>
+      {product ? (
+        <section className="panel product-showcase-panel">
+          <span className="eyebrow">Sản phẩm em sẽ tháo</span>
+          <h2>{product.title}</h2>
+          <p className="product-pitch">{product.pitch}</p>
+          <GradProductDemo id={product.demoId} />
+          <div className="product-try-box">
+            <span className="callout-title">Thử ngay</span>
+            <ul>
+              {product.tryThis.map((item) => (
+                <li key={item}>{item}</li>
+              ))}
+            </ul>
+          </div>
+        </section>
+      ) : (
+        outcomesPanel
+      )}
 
       {mod.status === 'ready' ? (
         <>
           <section style={{ marginTop: 22 }}>
-            <span className="eyebrow">Danh sách bài học chuyên sâu</span>
-            <h2>{mod.units.length} Bài giảng &amp; Thực hành Tích hợp</h2>
+            <span className="eyebrow">{product ? 'Học ngược từng bộ phận' : 'Danh sách bài học chuyên sâu'}</span>
+            <h2>{product ? 'Tháo từng lớp' : `${mod.units.length} Bài giảng & Thực hành Tích hợp`}</h2>
             <div className="unit-list">
               {mod.units.map((unit) => {
                 const up = store.units[unit.id];
                 const done = isUnitComplete(unit, up);
                 const passedCount = unit.exercises.filter((ex) => up?.checks?.[ex.id]).length;
+                const layerInfo = partMap.get(unit.id);
                 return (
                   <article className="unit-card" key={unit.id}>
                     <div style={{ minWidth: 0 }}>
                       <div className="module-card-header">
                         <span className="eyebrow">
-                          Bài {mod.id}.{unit.order}
+                          {layerInfo
+                            ? `Lớp ${layerInfo.layer} · ${layerInfo.part.name}`
+                            : `Bài ${mod.id}.${unit.order}`}
                         </span>
                         <span className={`module-status-pill ${done ? 'ready' : ''}`}>
                           {done ? '✓ Hoàn thành' : `${passedCount}/${unit.exercises.length} bài code đạt`}
                         </span>
                       </div>
                       <h3>{unit.title}</h3>
-                      <MathText text={unit.summary} />
+                      {layerInfo ? <p>{layerInfo.part.role}</p> : <MathText text={unit.summary} />}
                     </div>
                     <button className="btn-primary" onClick={() => navigate({ kind: 'unit', id: unit.id })}>
-                      Học bài này <ArrowRight size={15} />
+                      {layerInfo ? 'Mở nắp lớp này' : 'Học bài này'} <ArrowRight size={15} />
                     </button>
                   </article>
                 );
               })}
             </div>
           </section>
+          {product && outcomesPanel}
           {mod.plannedTopics && mod.plannedTopics.length > 0 && (
             <section className="panel" style={{ marginTop: 22 }}>
               <span className="eyebrow">Lộ trình tiếp theo</span>
@@ -534,9 +566,14 @@ export function UnitPage({
   const [runs, setRuns] = useState<Record<string, ExerciseRunState>>({});
   const [workedCodes, setWorkedCodes] = useState<Record<string, string>>({});
   const [workedRuns, setWorkedRuns] = useState<Record<string, { running: boolean; outputs: Output[] }>>({});
+  const [theoryOpen, setTheoryOpen] = useState(false);
 
   const liveRef = useRef(true);
   const kernel = useMemo(() => new PythonKernel(setKernelStatus), []);
+
+  useEffect(() => {
+    setTheoryOpen(false);
+  }, [unitId]);
 
   useEffect(() => {
     liveRef.current = true;
@@ -559,6 +596,10 @@ export function UnitPage({
   }
 
   const { module: mod, unit } = found;
+  const product = mod.product;
+  const partIndex = product ? product.parts.findIndex((p) => p.unitId === unit.id) : -1;
+  const part = product && partIndex >= 0 ? product.parts[partIndex] : undefined;
+  const hasProduct = Boolean(product && part);
   const up = store.units[unit.id] ?? blankUnitProgress();
   const readyUnits = allReadyUnits();
   const currentIdx = readyUnits.findIndex((u) => u.id === unit.id);
@@ -679,15 +720,267 @@ export function UnitPage({
     }
   }
 
+  const outcomesPanel = (
+    <section className={hasProduct ? 'unit-outcomes-inline' : 'panel'}>
+      <span className="eyebrow">Chuẩn đầu ra bài học</span>
+      <h2>Mục tiêu nắm vững</h2>
+      <ul className="outcomes big" style={{ marginTop: 10 }}>
+        {unit.outcomes.map((o) => (
+          <li key={o}>
+            <CheckCircle size={15} style={{ color: mod.color, flexShrink: 0 }} />
+            <MathText text={o} />
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+
+  const theoryBody = (
+    <>
+      <span className="eyebrow">Phần 1 · Lý thuyết 3 Tầng (Trực giác → Tính tay &amp; Python → Toán Cao học)</span>
+      <h2>Cơ sở hình thức &amp; Trực giác</h2>
+      <UnitSymbolGlossary unit={unit} defaultOpen={mode === 'guided'} />
+      {unit.sections.map((sec, secIdx) => {
+        const hasLayers = Boolean(sec.realWorld || sec.workedExample);
+        const workedKey = `${unit.id}::sec-${secIdx}`;
+        const workedCodeVal = sec.workedExampleCode ? (workedCodes[workedKey] ?? sec.workedExampleCode) : '';
+        const workedRunState = workedRuns[workedKey];
+        return (
+          <article className="unit-section-card" key={sec.heading}>
+            <h3>{sec.heading}</h3>
+
+            {sec.realWorld && (
+              <div className="layer-card layer-1">
+                <span className="layer-badge layer-badge-1">Tầng 1 · Ví dụ đời thường</span>
+                <MathText text={sec.realWorld} />
+              </div>
+            )}
+
+            {sec.workedExample && (
+              <div className="layer-card layer-2">
+                <span className="layer-badge layer-badge-2">Tầng 2 · Tính tay từng bước bằng số nhỏ</span>
+                {sec.workedExampleCode ? (
+                  <div className="worked-split-grid">
+                    <div className="worked-math-col">
+                      <MathText text={sec.workedExample} />
+                    </div>
+                    <div className="worked-code-panel">
+                      <div className="worked-code-head">
+                        <span>Cell Python chạy thử số liệu này</span>
+                        <div className="worked-code-actions">
+                          <button
+                            type="button"
+                            className="btn-primary worked-run-btn"
+                            disabled={workedRunState?.running}
+                            onClick={() => void runWorkedCode(workedKey, workedCodeVal)}
+                          >
+                            <Play size={12} /> {workedRunState?.running ? 'Đang chạy...' : 'Chạy ví dụ'}
+                          </button>
+                          <button
+                            type="button"
+                            className="btn-outline worked-reset-btn"
+                            disabled={workedRunState?.running}
+                            onClick={() =>
+                              setWorkedCodes((old) => ({ ...old, [workedKey]: sec.workedExampleCode! }))
+                            }
+                          >
+                            <RotateCcw size={12} /> Đặt lại
+                          </button>
+                        </div>
+                      </div>
+                      <PythonEditor
+                        ariaLabel={`Ví dụ Python ${sec.heading}`}
+                        value={workedCodeVal}
+                        disabled={workedRunState?.running}
+                        rows={Math.min(14, Math.max(5, workedCodeVal.split('\n').length + 1))}
+                        onChange={(val) => setWorkedCodes((old) => ({ ...old, [workedKey]: val }))}
+                        onRun={() => void runWorkedCode(workedKey, workedCodeVal)}
+                      />
+                      {workedRunState && workedRunState.outputs.length > 0 && (
+                        <div className="worked-code-out">
+                          {workedRunState.outputs.map((o, oi) => (
+                            <pre
+                              key={oi}
+                              className={o.output_type === 'error' ? 'python-error' : 'python-output'}
+                            >
+                              {o.output_type === 'error'
+                                ? (o.traceback || [`${o.ename}: ${o.evalue}`]).join('\n')
+                                : Array.isArray(o.text)
+                                  ? o.text.join('')
+                                  : o.text || o.data?.['text/plain'] || ''}
+                            </pre>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                ) : (
+                  <MathText text={sec.workedExample} />
+                )}
+              </div>
+            )}
+
+            {hasLayers && mode === 'guided' ? (
+              <details className="layer4-details" key={`${sec.heading}-${mode}`}>
+                <summary>
+                  <span>
+                    Tầng 3 · Mở Công thức Toán chuẩn Cao học &amp; Giải thích ký hiệu (khi đã hiểu 2 tầng trên)
+                  </span>
+                </summary>
+                <div className="layer4-body">
+                  <SectionFormalLayer sec={sec} />
+                </div>
+              </details>
+            ) : (
+              <div className={hasLayers ? 'layer4-open' : ''}>
+                {hasLayers && (
+                  <span className="layer-badge layer-badge-4" style={{ marginTop: 12 }}>
+                    Tầng 3 · Công thức Toán chuẩn Cao học
+                  </span>
+                )}
+                <SectionFormalLayer sec={sec} />
+              </div>
+            )}
+          </article>
+        );
+      })}
+    </>
+  );
+
+  const simSection = unit.simulationId ? (
+    <section className="panel" id="unit-sim">
+      <span className="eyebrow">Phần 2 · Phòng thí nghiệm Tương tác</span>
+      <h2>Kiểm chứng trực quan</h2>
+      <div style={{ marginTop: 14 }}>
+        <GradSimulation id={unit.simulationId} />
+      </div>
+    </section>
+  ) : null;
+
+  const practiceSection = (
+    <section className="panel" id="unit-practice">
+      <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', gap: 10 }}>
+        <div>
+          <span className="eyebrow">
+            {hasProduct ? 'Lắp lại bộ phận · Thực hành Python (Pyodide WebAssembly)' : 'Phần 3 · Thực hành Cài đặt từ đầu (Pyodide WebAssembly)'}
+          </span>
+          <h2>{hasProduct ? 'Lắp lại bộ phận bằng Python' : 'Bài tập lập trình & Chấm điểm tự động'}</h2>
+        </div>
+        <span className="module-status-pill">{kernelStatus}</span>
+      </div>
+
+      {part && (
+        <div className="product-rebuild-banner">
+          <Wrench size={15} style={{ flexShrink: 0 }} />
+          <span>{part.rebuild}</span>
+        </div>
+      )}
+
+      {unit.exercises.map((ex, idx) => {
+        const code = codes[ex.id] ?? ex.starter;
+        const runState = runs[ex.id];
+        const passed = up.checks?.[ex.id] === true;
+        return (
+          <article className="grad-exercise-card" key={ex.id}>
+            <div className="grad-exercise-head">
+              <div>
+                <span className="eyebrow">Bài tập {idx + 1}</span>
+                <h3 style={{ margin: '2px 0 0' }}>{ex.title}</h3>
+              </div>
+              <span className={`module-status-pill ${passed ? 'ready' : ''}`}>
+                {passed ? '✓ Đã vượt tất cả kiểm thử' : 'Chưa đạt'}
+              </span>
+            </div>
+
+            <MathText text={ex.prompt} />
+
+            <PythonEditor
+              ariaLabel={`Mã Python cho ${ex.title}`}
+              value={code}
+              disabled={runState?.running}
+              rows={Math.min(16, Math.max(5, code.split('\n').length + 1))}
+              onChange={(val) => updateExerciseCode(ex.id, val)}
+              onRun={() => void runExercise(ex)}
+            />
+
+            <div className="grad-exercise-actions">
+              <button
+                className="btn-primary"
+                disabled={runState?.running}
+                onClick={() => void runExercise(ex)}
+              >
+                <Play size={14} /> {runState?.running ? 'Đang chạy...' : 'Chạy & Kiểm tra'}
+              </button>
+              <button
+                className="btn-outline"
+                disabled={runState?.running}
+                onClick={() => updateExerciseCode(ex.id, ex.starter)}
+              >
+                <RotateCcw size={14} /> Khôi phục khung mẫu
+              </button>
+              <span className="small-note">Shift+Enter trong ô code để chạy nhanh</span>
+            </div>
+
+            {runState?.report && (
+              <ul className="grad-check-list" role="status">
+                {runState.report.checks.map((ch) => (
+                  <li key={ch.name} className={`grad-check-item ${ch.ok ? 'ok' : 'fail'}`}>
+                    {ch.ok ? <CheckCircle size={15} /> : <Circle size={15} />}
+                    <div>
+                      <strong>{ch.name}</strong>
+                      {ch.detail && <div style={{ opacity: 0.85, fontSize: 12 }}>{ch.detail}</div>}
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+
+            {runState && runState.outputs.length > 0 && (
+              <div className="cell-outputs">
+                {runState.outputs.map((o, i) => (
+                  <div key={i} className={o.output_type === 'error' ? 'python-error' : 'python-output'}>
+                    <pre>
+                      {o.output_type === 'error'
+                        ? (o.traceback || [`${o.ename}: ${o.evalue}`]).join('\n')
+                        : Array.isArray(o.text)
+                        ? o.text.join('')
+                        : o.text || o.data?.['text/plain'] || ''}
+                    </pre>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            <details className="hint">
+              <summary>Gợi ý triển khai</summary>
+              <MathText text={ex.hint} />
+            </details>
+            <details className="hint">
+              <summary>Lời giải chuẩn tham khảo</summary>
+              <pre>{ex.solution}</pre>
+            </details>
+          </article>
+        );
+      })}
+    </section>
+  );
+
   return (
     <div style={{ ['--phase' as string]: mod.color }}>
       <header className="page-heading">
         <button className="back-link" onClick={() => navigate({ kind: 'module', id: mod.id })}>
           <ArrowLeft size={14} /> Học phần {mod.id}: {mod.title}
         </button>
-        <span className="eyebrow">
-          Học phần {mod.id} · Bài {mod.id}.{unit.order}
-        </span>
+        <div className="module-card-header" style={{ marginBottom: 4 }}>
+          <span className="eyebrow">
+            Học phần {mod.id} · Bài {mod.id}.{unit.order}
+          </span>
+          {part && (
+            <span className="module-status-pill ready">
+              Lớp {partIndex + 1} · {part.name}
+            </span>
+          )}
+        </div>
         <h1>{unit.title}</h1>
         {unit.bigPicture && (
           <div className="big-picture-card">
@@ -745,267 +1038,133 @@ export function UnitPage({
         )}
         <MathText text={unit.summary} />
         <div className="heading-actions">
-          <button
-            className="btn-outline"
-            onClick={() => document.getElementById('unit-theory')?.scrollIntoView({ behavior: 'smooth' })}
-          >
-            <BookOpen size={14} /> Lý thuyết toán học
-          </button>
-          <button
-            className="btn-outline"
-            onClick={() => document.getElementById('unit-sim')?.scrollIntoView({ behavior: 'smooth' })}
-          >
-            <FlaskConical size={14} /> Mô phỏng tương tác
-          </button>
-          <button
-            className="btn-outline"
-            onClick={() => document.getElementById('unit-practice')?.scrollIntoView({ behavior: 'smooth' })}
-          >
-            <Code2 size={14} /> Thực hành Python ({unit.exercises.length} bài)
-          </button>
+          {hasProduct ? (
+            <>
+              <button
+                className="btn-outline"
+                onClick={() => document.getElementById('unit-product')?.scrollIntoView({ behavior: 'smooth' })}
+              >
+                <Layers size={14} /> Bộ phận trong sản phẩm
+              </button>
+              <button
+                className="btn-outline"
+                onClick={() => document.getElementById('unit-practice')?.scrollIntoView({ behavior: 'smooth' })}
+              >
+                <Code2 size={14} /> Lắp lại bộ phận
+              </button>
+              <button
+                className="btn-outline"
+                onClick={() => document.getElementById('unit-sim')?.scrollIntoView({ behavior: 'smooth' })}
+              >
+                <FlaskConical size={14} /> Mô phỏng
+              </button>
+              <button
+                className="btn-outline"
+                onClick={() => {
+                  setTheoryOpen(true);
+                  requestAnimationFrame(() => {
+                    document.getElementById('unit-theory')?.scrollIntoView({ behavior: 'smooth' });
+                  });
+                }}
+              >
+                <BookOpen size={14} /> Đào sâu lý thuyết
+              </button>
+            </>
+          ) : (
+            <>
+              <button
+                className="btn-outline"
+                onClick={() => document.getElementById('unit-theory')?.scrollIntoView({ behavior: 'smooth' })}
+              >
+                <BookOpen size={14} /> Lý thuyết toán học
+              </button>
+              <button
+                className="btn-outline"
+                onClick={() => document.getElementById('unit-sim')?.scrollIntoView({ behavior: 'smooth' })}
+              >
+                <FlaskConical size={14} /> Mô phỏng tương tác
+              </button>
+              <button
+                className="btn-outline"
+                onClick={() => document.getElementById('unit-practice')?.scrollIntoView({ behavior: 'smooth' })}
+              >
+                <Code2 size={14} /> Thực hành Python ({unit.exercises.length} bài)
+              </button>
+            </>
+          )}
           <button className="btn-outline" onClick={() => exportUnitNotebook(unit, mod.title, codes)}>
             <Download size={14} /> Tải .ipynb bài học
           </button>
         </div>
       </header>
 
-      <LearnerModeBanner mode={mode} onChange={changeMode} />
+      {!hasProduct && <LearnerModeBanner mode={mode} onChange={changeMode} />}
 
       <div className="unit-layout">
         <div className="unit-main">
-          {/* Chuẩn đầu ra */}
-          <section className="panel">
-            <span className="eyebrow">Chuẩn đầu ra bài học</span>
-            <h2>Mục tiêu nắm vững</h2>
-            <ul className="outcomes big" style={{ marginTop: 10 }}>
-              {unit.outcomes.map((o) => (
-                <li key={o}>
-                  <CheckCircle size={15} style={{ color: mod.color, flexShrink: 0 }} />
-                  <MathText text={o} />
-                </li>
-              ))}
-            </ul>
-          </section>
+          {hasProduct && product && part ? (
+            <>
+              <section className="panel" id="unit-product">
+                <span className="eyebrow">
+                  Mở nắp Lớp {partIndex + 1} · {part.name}
+                </span>
+                <h2>Bộ phận này làm gì trong {product.title}?</h2>
+                <p className="product-part-role">{part.role}</p>
+                <GradProductDemo key={`${product.demoId}-${unit.id}`} id={product.demoId} focus={unit.id} />
+                <div className="product-break-box">
+                  <span className="callout-title">Thử làm hỏng nó</span>
+                  <p>{part.breakIt}</p>
+                </div>
+              </section>
 
-          {/* Phần 1: Lý thuyết 3 Tầng + Từ điển ký hiệu */}
-          <section className="panel" id="unit-theory">
-            <span className="eyebrow">Phần 1 · Lý thuyết 3 Tầng (Trực giác → Tính tay &amp; Python → Toán Cao học)</span>
-            <h2>Cơ sở hình thức &amp; Trực giác</h2>
-            <UnitSymbolGlossary unit={unit} defaultOpen={mode === 'guided'} />
-            {unit.sections.map((sec, secIdx) => {
-              const hasLayers = Boolean(sec.realWorld || sec.workedExample);
-              const workedKey = `${unit.id}::sec-${secIdx}`;
-              const workedCodeVal = sec.workedExampleCode ? (workedCodes[workedKey] ?? sec.workedExampleCode) : '';
-              const workedRunState = workedRuns[workedKey];
-              return (
-                <article className="unit-section-card" key={sec.heading}>
-                  <h3>{sec.heading}</h3>
+              {practiceSection}
 
-                  {sec.realWorld && (
-                    <div className="layer-card layer-1">
-                      <span className="layer-badge layer-badge-1">Tầng 1 · Ví dụ đời thường</span>
-                      <MathText text={sec.realWorld} />
-                    </div>
-                  )}
+              {simSection}
 
-                  {sec.workedExample && (
-                    <div className="layer-card layer-2">
-                      <span className="layer-badge layer-badge-2">Tầng 2 · Tính tay từng bước bằng số nhỏ</span>
-                      {sec.workedExampleCode ? (
-                        <div className="worked-split-grid">
-                          <div className="worked-math-col">
-                            <MathText text={sec.workedExample} />
-                          </div>
-                          <div className="worked-code-panel">
-                            <div className="worked-code-head">
-                              <span>Cell Python chạy thử số liệu này</span>
-                              <div className="worked-code-actions">
-                                <button
-                                  type="button"
-                                  className="btn-primary worked-run-btn"
-                                  disabled={workedRunState?.running}
-                                  onClick={() => void runWorkedCode(workedKey, workedCodeVal)}
-                                >
-                                  <Play size={12} /> {workedRunState?.running ? 'Đang chạy...' : 'Chạy ví dụ'}
-                                </button>
-                                <button
-                                  type="button"
-                                  className="btn-outline worked-reset-btn"
-                                  disabled={workedRunState?.running}
-                                  onClick={() =>
-                                    setWorkedCodes((old) => ({ ...old, [workedKey]: sec.workedExampleCode! }))
-                                  }
-                                >
-                                  <RotateCcw size={12} /> Đặt lại
-                                </button>
-                              </div>
-                            </div>
-                            <PythonEditor
-                              ariaLabel={`Ví dụ Python ${sec.heading}`}
-                              value={workedCodeVal}
-                              disabled={workedRunState?.running}
-                              rows={Math.min(14, Math.max(5, workedCodeVal.split('\n').length + 1))}
-                              onChange={(val) => setWorkedCodes((old) => ({ ...old, [workedKey]: val }))}
-                              onRun={() => void runWorkedCode(workedKey, workedCodeVal)}
-                            />
-                            {workedRunState && workedRunState.outputs.length > 0 && (
-                              <div className="worked-code-out">
-                                {workedRunState.outputs.map((o, oi) => (
-                                  <pre
-                                    key={oi}
-                                    className={o.output_type === 'error' ? 'python-error' : 'python-output'}
-                                  >
-                                    {o.output_type === 'error'
-                                      ? (o.traceback || [`${o.ename}: ${o.evalue}`]).join('\n')
-                                      : Array.isArray(o.text)
-                                        ? o.text.join('')
-                                        : o.text || o.data?.['text/plain'] || ''}
-                                  </pre>
-                                ))}
-                              </div>
-                            )}
-                          </div>
-                        </div>
-                      ) : (
-                        <MathText text={sec.workedExample} />
-                      )}
-                    </div>
-                  )}
+              <section className="panel" id="unit-theory">
+                <button
+                  type="button"
+                  className="theory-collapse-toggle"
+                  aria-expanded={theoryOpen}
+                  onClick={() => setTheoryOpen((v) => !v)}
+                >
+                  <div>
+                    <span className="eyebrow">Tài liệu tham khảo &amp; Toán học</span>
+                    <h2>Đào sâu lý thuyết</h2>
+                  </div>
+                  <span className="theory-collapse-pill">
+                    {theoryOpen ? 'Thu gọn' : 'Mở xem lý thuyết'}
+                    <ChevronDown
+                      size={16}
+                      style={{
+                        transform: theoryOpen ? 'rotate(180deg)' : 'rotate(0deg)',
+                        transition: 'transform 0.15s',
+                      }}
+                    />
+                  </span>
+                </button>
+                {theoryOpen && (
+                  <div className="theory-collapse-body">
+                    <LearnerModeBanner mode={mode} onChange={changeMode} />
+                    {outcomesPanel}
+                    {theoryBody}
+                  </div>
+                )}
+              </section>
+            </>
+          ) : (
+            <>
+              {outcomesPanel}
 
-                  {hasLayers && mode === 'guided' ? (
-                    <details className="layer4-details" key={`${sec.heading}-${mode}`}>
-                      <summary>
-                        <span>
-                          Tầng 3 · Mở Công thức Toán chuẩn Cao học &amp; Giải thích ký hiệu (khi đã hiểu 2 tầng trên)
-                        </span>
-                      </summary>
-                      <div className="layer4-body">
-                        <SectionFormalLayer sec={sec} />
-                      </div>
-                    </details>
-                  ) : (
-                    <div className={hasLayers ? 'layer4-open' : ''}>
-                      {hasLayers && (
-                        <span className="layer-badge layer-badge-4" style={{ marginTop: 12 }}>
-                          Tầng 3 · Công thức Toán chuẩn Cao học
-                        </span>
-                      )}
-                      <SectionFormalLayer sec={sec} />
-                    </div>
-                  )}
-                </article>
-              );
-            })}
-          </section>
+              <section className="panel" id="unit-theory">
+                {theoryBody}
+              </section>
 
-          {/* Phần 2: Mô phỏng tương tác */}
-          {unit.simulationId && (
-            <section className="panel" id="unit-sim">
-              <span className="eyebrow">Phần 2 · Phòng thí nghiệm Tương tác</span>
-              <h2>Kiểm chứng trực quan</h2>
-              <div style={{ marginTop: 14 }}>
-                <GradSimulation id={unit.simulationId} />
-              </div>
-            </section>
+              {simSection}
+
+              {practiceSection}
+            </>
           )}
-
-          {/* Phần 3: Thực hành Python & Kiểm thử Tự động */}
-          <section className="panel" id="unit-practice">
-            <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', gap: 10 }}>
-              <div>
-                <span className="eyebrow">Phần 3 · Thực hành Cài đặt từ đầu (Pyodide WebAssembly)</span>
-                <h2>Bài tập lập trình &amp; Chấm điểm tự động</h2>
-              </div>
-              <span className="module-status-pill">{kernelStatus}</span>
-            </div>
-
-            {unit.exercises.map((ex, idx) => {
-              const code = codes[ex.id] ?? ex.starter;
-              const runState = runs[ex.id];
-              const passed = up.checks?.[ex.id] === true;
-              return (
-                <article className="grad-exercise-card" key={ex.id}>
-                  <div className="grad-exercise-head">
-                    <div>
-                      <span className="eyebrow">Bài tập {idx + 1}</span>
-                      <h3 style={{ margin: '2px 0 0' }}>{ex.title}</h3>
-                    </div>
-                    <span className={`module-status-pill ${passed ? 'ready' : ''}`}>
-                      {passed ? '✓ Đã vượt tất cả kiểm thử' : 'Chưa đạt'}
-                    </span>
-                  </div>
-
-                  <MathText text={ex.prompt} />
-
-                  <PythonEditor
-                    ariaLabel={`Mã Python cho ${ex.title}`}
-                    value={code}
-                    disabled={runState?.running}
-                    rows={Math.min(16, Math.max(5, code.split('\n').length + 1))}
-                    onChange={(val) => updateExerciseCode(ex.id, val)}
-                    onRun={() => void runExercise(ex)}
-                  />
-
-                  <div className="grad-exercise-actions">
-                    <button
-                      className="btn-primary"
-                      disabled={runState?.running}
-                      onClick={() => void runExercise(ex)}
-                    >
-                      <Play size={14} /> {runState?.running ? 'Đang chạy...' : 'Chạy & Kiểm tra'}
-                    </button>
-                    <button
-                      className="btn-outline"
-                      disabled={runState?.running}
-                      onClick={() => updateExerciseCode(ex.id, ex.starter)}
-                    >
-                      <RotateCcw size={14} /> Khôi phục khung mẫu
-                    </button>
-                    <span className="small-note">Shift+Enter trong ô code để chạy nhanh</span>
-                  </div>
-
-                  {runState?.report && (
-                    <ul className="grad-check-list" role="status">
-                      {runState.report.checks.map((ch) => (
-                        <li key={ch.name} className={`grad-check-item ${ch.ok ? 'ok' : 'fail'}`}>
-                          {ch.ok ? <CheckCircle size={15} /> : <Circle size={15} />}
-                          <div>
-                            <strong>{ch.name}</strong>
-                            {ch.detail && <div style={{ opacity: 0.85, fontSize: 12 }}>{ch.detail}</div>}
-                          </div>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-
-                  {runState && runState.outputs.length > 0 && (
-                    <div className="cell-outputs">
-                      {runState.outputs.map((o, i) => (
-                        <div key={i} className={o.output_type === 'error' ? 'python-error' : 'python-output'}>
-                          <pre>
-                            {o.output_type === 'error'
-                              ? (o.traceback || [`${o.ename}: ${o.evalue}`]).join('\n')
-                              : Array.isArray(o.text)
-                              ? o.text.join('')
-                              : o.text || o.data?.['text/plain'] || ''}
-                          </pre>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-
-                  <details className="hint">
-                    <summary>Gợi ý triển khai</summary>
-                    <MathText text={ex.hint} />
-                  </details>
-                  <details className="hint">
-                    <summary>Lời giải chuẩn tham khảo</summary>
-                    <pre>{ex.solution}</pre>
-                  </details>
-                </article>
-              );
-            })}
-          </section>
 
           {/* Phần 4: Seminar */}
           <section className="panel" id="unit-seminar">

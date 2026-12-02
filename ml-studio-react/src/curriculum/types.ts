@@ -126,6 +126,24 @@ export interface GradUnit {
   seminar: GradSeminar[];
 }
 
+export type GradProductDemoId = 'p-m11';
+
+export interface GradProductPart {
+  unitId: string;
+  name: string;
+  role: string;
+  breakIt: string;
+  rebuild: string;
+}
+
+export interface GradProduct {
+  demoId: GradProductDemoId;
+  title: string;
+  pitch: string;
+  tryThis: string[];
+  parts: GradProductPart[];
+}
+
 export interface GradModule {
   id: number;
   title: string;
@@ -137,6 +155,7 @@ export interface GradModule {
   sources: string[];
   plannedTopics?: string[];
   units: GradUnit[];
+  product?: GradProduct;
 }
 
 export interface GradResourceItem {
