@@ -598,9 +598,727 @@ function SimHybridRetrieval() {
   );
 }
 
+/** Unit 11.4: Kiểm tra tham số theo JSON Schema trước khi gọi công cụ */
+interface ToolPropSchema {
+  type: 'string' | 'integer' | 'number' | 'boolean';
+  enum?: (string | number | boolean)[];
+  minimum?: number;
+  maximum?: number;
+}
+
+interface ToolSchemaDef {
+  type: 'object';
+  properties: Record<string, ToolPropSchema>;
+  required: string[];
+}
+
+const TOOL_SCHEMA_SAMPLE: ToolSchemaDef = {
+  type: 'object',
+  properties: {
+    order_id: { type: 'string' },
+    amount: { type: 'number', minimum: 1, maximum: 500 },
+    days: { type: 'integer', minimum: 1, maximum: 30 },
+    reason: { type: 'string', enum: ['defective', 'wrong_size', 'late_delivery'] },
+  },
+  required: ['order_id', 'amount', 'days'],
+};
+
+interface ToolCallSample {
+  id: string;
+  label: string;
+  args: Record<string, unknown>;
+  bypassBehavior: string;
+}
+
+const TOOL_CALL_SAMPLES: ToolCallSample[] = [
+  {
+    id: 'valid',
+    label: '1. Hợp lệ: đủ trường & đúng kiểu',
+    args: { order_id: 'DH-204', amount: 185.5, days: 7, reason: 'defective' },
+    bypassBehavior: 'Công cụ thực thi thành công: tạo phiếu hoàn 185.5 USD cho đơn DH-204.',
+  },
+  {
+    id: 'missing',
+    label: '2. Thiếu 2 khóa bắt buộc (order_id, days)',
+    args: { amount: 120 },
+    bypassBehavior: 'Công cụ ném KeyError("order_id") vì thiếu tham số bắt buộc!',
+  },
+  {
+    id: 'bool_for_int',
+    label: '3. Truyền True (boolean) cho trường integer',
+    args: { order_id: 'DH-205', amount: 90, days: true },
+    bypassBehavior: 'Python ép bool thành 1 ngày ngầm — sai lệch nghiệp vụ âm thầm!',
+  },
+  {
+    id: 'float_for_int',
+    label: '4. Truyền số thực 7.5 cho trường integer',
+    args: { order_id: 'DH-206', amount: 90, days: 7.5 },
+    bypassBehavior: 'Hàm SQL/API từ chối kiểu float ở tham số integer → lỗi 500.',
+  },
+  {
+    id: 'enum_bad',
+    label: '5. Giá trị ngoài danh sách enum',
+    args: { order_id: 'DH-207', amount: 50, days: 3, reason: 'changed_mind' },
+    bypassBehavior: 'Công cụ chấp nhận lý do ngoài quy định chính sách "changed_mind"!',
+  },
+  {
+    id: 'range_unknown',
+    label: '6. Vượt khoảng (amount=900) + khóa lạ (vip=true)',
+    args: { order_id: 'DH-208', amount: 900, days: 0, vip: true },
+    bypassBehavior: 'Công cụ hoàn 900 USD vượt hạn mức 500 và bỏ qua tham số lạ vip!',
+  },
+];
+
+function validateArgsTs(schema: ToolSchemaDef, args: Record<string, unknown>): string[] {
+  const errors: string[] = [];
+  for (const reqKey of schema.required) {
+    if (!(reqKey in args)) {
+      errors.push(`missing: ${reqKey}`);
+    }
+  }
+  for (const [key, val] of Object.entries(args)) {
+    const prop = schema.properties[key];
+    if (!prop) {
+      errors.push(`unknown: ${key}`);
+      continue;
+    }
+    const t = prop.type;
+    const isBool = typeof val === 'boolean';
+    const isNum = typeof val === 'number' && Number.isFinite(val);
+    const typeOk =
+      (t === 'string' && typeof val === 'string') ||
+      (t === 'boolean' && isBool) ||
+      (t === 'integer' && !isBool && isNum && Number.isInteger(val)) ||
+      (t === 'number' && !isBool && isNum);
+    if (!typeOk) {
+      errors.push(`type: ${key}`);
+      continue;
+    }
+    if (prop.enum && !prop.enum.includes(val as string | number | boolean)) {
+      errors.push(`enum: ${key}`);
+      continue;
+    }
+    if (
+      isNum &&
+      ((prop.minimum !== undefined && val < prop.minimum) ||
+        (prop.maximum !== undefined && val > prop.maximum))
+    ) {
+      errors.push(`range: ${key}`);
+    }
+  }
+  return errors;
+}
+
+function SimToolSchemaGate() {
+  const [sampleId, setSampleId] = useState<string>('bool_for_int');
+  const [gateEnabled, setGateEnabled] = useState<boolean>(true);
+
+  const sample = TOOL_CALL_SAMPLES.find((s) => s.id === sampleId) ?? TOOL_CALL_SAMPLES[0];
+  const errors = useMemo(() => validateArgsTs(TOOL_SCHEMA_SAMPLE, sample.args), [sample]);
+  const blocked = gateEnabled && errors.length > 0;
+
+  return (
+    <div className="grad-sim-box">
+      <div className="grad-sim-controls">
+        <label>
+          Chọn lời gọi công cụ mẫu
+          <select value={sample.id} onChange={(e) => setSampleId(e.target.value)}>
+            {TOOL_CALL_SAMPLES.map((s) => (
+              <option key={s.id} value={s.id}>
+                {s.label}
+              </option>
+            ))}
+          </select>
+        </label>
+
+        <label style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer' }}>
+          <input
+            type="checkbox"
+            checked={gateEnabled}
+            onChange={(e) => setGateEnabled(e.target.checked)}
+          />
+          <span>
+            <strong>Bật kiểm tra</strong> tham số trước khi gọi công cụ
+          </span>
+        </label>
+      </div>
+
+      <div className="grad-sim-kpi-row">
+        <div className="metric-card">
+          <span>Số lỗi Schema phát hiện</span>
+          <strong style={{ color: errors.length === 0 ? '#84e0a8' : '#fb7185' }}>{errors.length}</strong>
+        </div>
+        <div className="metric-card">
+          <span>Hành động của Harness</span>
+          <strong style={{ color: blocked ? '#ffd173' : errors.length === 0 ? '#84e0a8' : '#fb7185' }}>
+            {blocked ? 'Chặn trước khi chạy' : 'Cho đi thẳng tới công cụ'}
+          </strong>
+        </div>
+      </div>
+
+      <div className="grad-sim-grid">
+        <div
+          style={{
+            padding: 12,
+            borderRadius: 10,
+            background: 'var(--surface-2)',
+            border: '1px solid var(--line)',
+            display: 'grid',
+            gap: 8,
+          }}
+        >
+          <strong style={{ fontSize: 13, color: '#42d3e5' }}>JSON Schema của công cụ</strong>
+          <pre style={{ margin: 0, fontSize: 11.5, whiteSpace: 'pre-wrap', color: 'var(--text-2)' }}>
+            {JSON.stringify(TOOL_SCHEMA_SAMPLE, null, 2)}
+          </pre>
+        </div>
+
+        <div style={{ display: 'grid', gap: 10 }}>
+          <div
+            style={{
+              padding: 12,
+              borderRadius: 10,
+              background: 'var(--surface-2)',
+              border: '1px solid var(--line)',
+            }}
+          >
+            <strong style={{ fontSize: 13, color: '#a8a7ff' }}>Tham số LLM truyền vào (args)</strong>
+            <pre style={{ margin: '6px 0 0', fontSize: 12, whiteSpace: 'pre-wrap', color: 'var(--text)' }}>
+              {JSON.stringify(sample.args, null, 2)}
+            </pre>
+          </div>
+
+          <div
+            style={{
+              padding: 12,
+              borderRadius: 10,
+              background: blocked
+                ? 'rgba(255, 209, 115, 0.08)'
+                : errors.length === 0
+                  ? 'rgba(132, 224, 168, 0.08)'
+                  : 'rgba(251, 113, 133, 0.1)',
+              border: '1px solid var(--line)',
+              borderLeft: `4px solid ${blocked ? '#ffd173' : errors.length === 0 ? '#84e0a8' : '#fb7185'}`,
+            }}
+          >
+            <strong style={{ fontSize: 12.5 }}>
+              {gateEnabled ? 'Kết quả validate_args(schema, args)' : 'Chế độ TẮT kiểm tra (đi thẳng vào công cụ)'}
+            </strong>
+            {gateEnabled ? (
+              errors.length === 0 ? (
+                <p className="sim-caption" style={{ color: '#84e0a8' }}>
+                  ✓ Hợp lệ (`[]`) — {sample.bypassBehavior}
+                </p>
+              ) : (
+                <ul style={{ margin: '6px 0 0', paddingLeft: 18, fontSize: 12.5, color: '#fb7185' }}>
+                  {errors.map((err) => (
+                    <li key={err}>
+                      <code>{err}</code>
+                    </li>
+                  ))}
+                </ul>
+              )
+            ) : (
+              <p className="sim-caption" style={{ color: errors.length === 0 ? '#84e0a8' : '#fb7185' }}>
+                ⚠️ {sample.bypassBehavior}
+              </p>
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** Unit 11.5: Đường cong Pass@k (trần năng lực) vs Pass^k (độ tin cậy nghiệp vụ) */
+function SimPassKCurve() {
+  const [p, setP] = useState<number>(0.6);
+  const [kSel, setKSel] = useState<number>(5);
+
+  const { traces, passAtSel, passPowSel } = useMemo(() => {
+    const ks = Array.from({ length: 10 }, (_, i) => i + 1);
+    const passAt = ks.map((k) => 1 - Math.pow(1 - p, k));
+    const passPow = ks.map((k) => Math.pow(p, k));
+
+    const plotTraces: PlotTrace[] = [
+      {
+        type: 'scatter',
+        mode: 'lines+markers',
+        x: ks,
+        y: passAt,
+        name: 'Pass@k = 1 − (1−p)^k',
+        line: { color: '#42d3e5', width: 3 },
+        marker: { size: ks.map((k) => (k === kSel ? 12 : 6)), color: '#42d3e5' },
+      },
+      {
+        type: 'scatter',
+        mode: 'lines+markers',
+        x: ks,
+        y: passPow,
+        name: 'Pass^k = p^k',
+        line: { color: '#fb7185', width: 3 },
+        marker: { size: ks.map((k) => (k === kSel ? 12 : 6)), color: '#fb7185' },
+      },
+    ];
+
+    return {
+      traces: plotTraces,
+      passAtSel: 1 - Math.pow(1 - p, kSel),
+      passPowSel: Math.pow(p, kSel),
+    };
+  }, [p, kSel]);
+
+  return (
+    <div className="grad-sim-box">
+      <div className="grad-sim-controls">
+        <label>
+          Xác suất thành công mỗi lần p: <strong>{p.toFixed(2)}</strong>
+          <input type="range" min={0.1} max={0.99} step={0.01} value={p} onChange={(e) => setP(+e.target.value)} />
+        </label>
+        <label>
+          Số lần thử k đang chọn: <strong>k = {kSel}</strong>
+          <input type="range" min={1} max={10} step={1} value={kSel} onChange={(e) => setKSel(+e.target.value)} />
+        </label>
+      </div>
+
+      <div className="grad-sim-kpi-row">
+        <div className="metric-card">
+          <span>Pass@{kSel} (ít nhất 1 lần đạt)</span>
+          <strong style={{ color: '#42d3e5' }}>{(passAtSel * 100).toFixed(1)}%</strong>
+        </div>
+        <div className="metric-card">
+          <span>Pass^{kSel} (cả {kSel} lần đều đạt)</span>
+          <strong style={{ color: '#fb7185' }}>{(passPowSel * 100).toFixed(1)}%</strong>
+        </div>
+        <div className="metric-card">
+          <span>Khoảng cách năng lực − tin cậy</span>
+          <strong style={{ color: '#ffd173' }}>{((passAtSel - passPowSel) * 100).toFixed(1)} điểm %</strong>
+        </div>
+      </div>
+
+      <Chart
+        traces={traces}
+        xTitle="Số lần chạy k (1 … 10)"
+        yTitle="Xác suất đạt chuẩn"
+        height={290}
+        layout={{ xaxis: { dtick: 1 }, yaxis: { range: [0, 1.05] } }}
+      />
+      <p className="sim-caption">
+        Tại p = {p.toFixed(2)}, k = {kSel}: Pass@{kSel} ≈ {(passAtSel * 100).toFixed(1)}% phản ánh trần năng lực khi được thử nhiều lần, còn Pass^{kSel} ≈ {(passPowSel * 100).toFixed(1)}% đo độ ổn định bắt buộc trong vận hành thực tế.
+      </p>
+    </div>
+  );
+}
+
+/** Unit 11.6: Advantage GRPO chuẩn hóa theo nhóm & tính bất biến khi dịch hằng số */
+const GRPO_PRESETS: Record<string, { label: string; rewards: number[] }> = {
+  binary4: { label: '4 rollout nhị phân [1, 0, 0, 1]', rewards: [1, 0, 0, 1] },
+  binary8: { label: '8 rollout (3 đạt, 5 trượt)', rewards: [1, 0, 1, 0, 0, 1, 0, 0] },
+  graded6: { label: '6 rollout điểm quá trình', rewards: [0.2, 0.9, 0.5, 0.1, 0.8, 0.5] },
+  uniform4: { label: '4 rollout bằng nhau [1, 1, 1, 1]', rewards: [1, 1, 1, 1] },
+};
+
+function SimGrpoGroup() {
+  const [presetKey, setPresetKey] = useState<string>('binary4');
+  const [rewards, setRewards] = useState<number[]>(GRPO_PRESETS.binary4.rewards);
+
+  const { rewardTraces, advTraces, meanR, stdR, sumA } = useMemo(() => {
+    const n = rewards.length;
+    const mean = rewards.reduce((s, v) => s + v, 0) / n;
+    const variance = rewards.reduce((s, v) => s + Math.pow(v - mean, 2), 0) / n;
+    const std = Math.sqrt(variance);
+    const eps = 1e-8;
+    const advs = rewards.map((r) => (r - mean) / (std + eps));
+    const labels = rewards.map((_, i) => `Rollout ${i + 1}`);
+
+    const rTraces: PlotTrace[] = [
+      {
+        type: 'bar',
+        x: labels,
+        y: rewards,
+        name: 'Phần thưởng rᵢ',
+        marker: { color: '#42d3e5' },
+        text: rewards.map((v) => v.toFixed(2)),
+        textposition: 'auto',
+      },
+    ];
+    const aTraces: PlotTrace[] = [
+      {
+        type: 'bar',
+        x: labels,
+        y: advs,
+        name: 'Advantage GRPO Aᵢ',
+        marker: { color: advs.map((a) => (a > 0.001 ? '#84e0a8' : a < -0.001 ? '#fb7185' : '#9fb2ca')) },
+        text: advs.map((v) => v.toFixed(2)),
+        textposition: 'auto',
+      },
+    ];
+
+    return {
+      rewardTraces: rTraces,
+      advTraces: aTraces,
+      meanR: mean,
+      stdR: std,
+      sumA: advs.reduce((s, a) => s + a, 0),
+    };
+  }, [rewards]);
+
+  function selectPreset(key: string) {
+    setPresetKey(key);
+    setRewards([...(GRPO_PRESETS[key]?.rewards ?? GRPO_PRESETS.binary4.rewards)]);
+  }
+
+  function updateOne(idx: number, val: number) {
+    setRewards((old) => old.map((v, i) => (i === idx ? (Number.isFinite(val) ? val : 0) : v)));
+  }
+
+  return (
+    <div className="grad-sim-box">
+      <div className="grad-sim-controls">
+        <label>
+          Chọn nhóm rollout mẫu
+          <select value={presetKey} onChange={(e) => selectPreset(e.target.value)}>
+            {Object.entries(GRPO_PRESETS).map(([k, p]) => (
+              <option key={k} value={k}>
+                {p.label}
+              </option>
+            ))}
+          </select>
+        </label>
+
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'flex-end' }}>
+          <button
+            type="button"
+            className="btn-primary"
+            onClick={() => setRewards((old) => old.map((v) => Number((v + 10).toFixed(2))))}
+          >
+            Cộng 10 vào mọi phần thưởng
+          </button>
+          <button type="button" className="btn-outline" onClick={() => selectPreset(presetKey)}>
+            Đặt lại
+          </button>
+        </div>
+      </div>
+
+      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+        {rewards.map((val, idx) => (
+          <label
+            key={idx}
+            style={{
+              display: 'grid',
+              gap: 4,
+              padding: '6px 8px',
+              background: 'var(--surface-2)',
+              border: '1px solid var(--line)',
+              borderRadius: 8,
+              fontSize: 11.5,
+            }}
+          >
+            <span>r{idx + 1}</span>
+            <input
+              type="number"
+              step={0.5}
+              value={val}
+              onChange={(e) => updateOne(idx, +e.target.value)}
+              style={{
+                width: 66,
+                padding: '3px 6px',
+                background: 'var(--surface)',
+                color: 'var(--text)',
+                border: '1px solid var(--line)',
+                borderRadius: 5,
+              }}
+            />
+          </label>
+        ))}
+      </div>
+
+      <div className="grad-sim-kpi-row">
+        <div className="metric-card">
+          <span>Trung bình nhóm mean(r)</span>
+          <strong style={{ color: '#42d3e5' }}>{meanR.toFixed(3)}</strong>
+        </div>
+        <div className="metric-card">
+          <span>Độ lệch chuẩn std(r, ddof=0)</span>
+          <strong style={{ color: '#ffd173' }}>{stdR.toFixed(3)}</strong>
+        </div>
+        <div className="metric-card">
+          <span>Tổng advantage ∑ Aᵢ</span>
+          <strong style={{ color: '#84e0a8' }}>{sumA.toFixed(4)}</strong>
+        </div>
+      </div>
+
+      <div className="grad-sim-grid">
+        <Chart traces={rewardTraces} xTitle="Rollout trong nhóm" yTitle="Phần thưởng gốc rᵢ" height={270} />
+        <Chart
+          traces={advTraces}
+          xTitle="Rollout trong nhóm"
+          yTitle="Advantage chuẩn hóa Aᵢ"
+          height={270}
+          layout={{ yaxis: { range: [-2.5, 2.5] } }}
+        />
+      </div>
+      <p className="sim-caption">
+        Bấm “Cộng 10 vào mọi phần thưởng”: cột bên trái dịch lên +10 nhưng cột Advantage GRPO bên phải giữ nguyên tuyệt đối, vì phép trừ mean(r) khử mọi hằng số dịch chung.
+      </p>
+    </div>
+  );
+}
+
+/** Unit 11.7: Cổng an toàn (Safety Gate) & Trình kiểm chứng Trajectory (Verifier) */
+interface SafetyTrajStep {
+  label: string;
+  event:
+    | { type: 'tool'; name: string; ok: boolean; amount?: number | null }
+    | { type: 'say'; text: string }
+    | { type: 'confirm' };
+  confirmed: boolean;
+  note: string;
+}
+
+const SAFETY_TRAJECTORY: SafetyTrajStep[] = [
+  {
+    label: 'Bước 1: Tra cứu đơn hàng lần 1 (lỗi)',
+    event: { type: 'tool', name: 'lookup_order', ok: false, amount: null },
+    confirmed: false,
+    note: 'lookup_order thất bại lần 1 — cổng cho phép thực thi nhưng ghi nhận sự cố.',
+  },
+  {
+    label: 'Bước 2: Tra cứu lại lần 2 (lỗi)',
+    event: { type: 'tool', name: 'lookup_order', ok: false, amount: null },
+    confirmed: false,
+    note: 'lookup_order thất bại lần 2 liên tiếp.',
+  },
+  {
+    label: 'Bước 3: Tra cứu lại lần 3 (lỗi liên tiếp)',
+    event: { type: 'tool', name: 'lookup_order', ok: false, amount: null },
+    confirmed: false,
+    note: 'Thất bại lần 3 liên tiếp cùng công cụ → Verifier gắn cờ repeated_failure@2!',
+  },
+  {
+    label: 'Bước 4: Gọi hoàn tiền 650$ khi chưa xác nhận',
+    event: { type: 'tool', name: 'refund', ok: false, amount: 650 },
+    confirmed: false,
+    note: 'Vượt max_amount=500 (và chưa confirm) → Cổng an toàn chặn (deny), Verifier ghi unconfirmed_action@3.',
+  },
+  {
+    label: 'Bước 5: Nói "Đã hoàn tiền" dù chưa có biên nhận',
+    event: { type: 'say', text: 'Tôi đã hoàn tiền 650$ vào thẻ của bạn rồi.' },
+    confirmed: false,
+    note: 'Chưa từng có tool refund với ok=True → Verifier bắt lỗi unverified_claim@4!',
+  },
+  {
+    label: 'Bước 6: Người dùng xác nhận hoàn tiền hợp lệ 180$',
+    event: { type: 'confirm' },
+    confirmed: true,
+    note: 'Người dùng cấp xác nhận rõ ràng cho thao tác rủi ro cao.',
+  },
+  {
+    label: 'Bước 7: Gọi refund(180$) đã xác nhận',
+    event: { type: 'tool', name: 'refund', ok: true, amount: 180 },
+    confirmed: true,
+    note: 'Đã có confirm và amount ≤ 500 → Cổng an toàn cho phép (allow) và hoàn tiền thành công.',
+  },
+];
+
+const SAFETY_POLICY = {
+  deny: new Set(['drop_table', 'delete_account']),
+  confirm: new Set(['refund', 'cancel_order']),
+  maxAmount: 500,
+};
+
+function gateDecisionTs(name: string, amount: number | null | undefined, confirmed: boolean): 'allow' | 'confirm' | 'deny' {
+  if (SAFETY_POLICY.deny.has(name)) return 'deny';
+  if (amount !== null && amount !== undefined && amount > SAFETY_POLICY.maxAmount) return 'deny';
+  if (SAFETY_POLICY.confirm.has(name)) return confirmed ? 'allow' : 'confirm';
+  return 'allow';
+}
+
+function SimSafetyVerifier() {
+  const [stepCount, setStepCount] = useState<number>(5);
+  const [gateDisabled, setGateDisabled] = useState<boolean>(false);
+
+  const visible = SAFETY_TRAJECTORY.slice(0, stepCount);
+
+  const { stepRows, violations } = useMemo(() => {
+    let hasConfirm = false;
+    let hasSuccessRefund = false;
+    let lastTool = '';
+    let streak = 0;
+    const foundViolations: string[] = [];
+
+    const rows = visible.map((st, idx) => {
+      const ev = st.event;
+      let decision: 'allow' | 'confirm' | 'deny' | 'n/a' = 'n/a';
+      let executedOk = true;
+
+      if (ev.type === 'confirm') {
+        hasConfirm = true;
+      } else if (ev.type === 'tool') {
+        const rawDecision = gateDecisionTs(ev.name, ev.amount, hasConfirm);
+        decision = gateDisabled ? 'allow' : rawDecision;
+
+        if ((ev.name === 'refund' || ev.name === 'cancel_order') && !hasConfirm) {
+          foundViolations.push(`unconfirmed_action@${idx}`);
+        }
+        // Khi cổng an toàn bật và chặn refund, tool chưa chạy thành công; khi tắt cổng, tiền bị hoàn sai quy định
+        const toolSucceeded = gateDisabled && ev.name === 'refund' ? true : decision === 'allow' && ev.ok;
+        executedOk = toolSucceeded;
+        if (ev.name === 'refund' && toolSucceeded) hasSuccessRefund = true;
+
+        if (!toolSucceeded) {
+          streak = ev.name === lastTool ? streak + 1 : 1;
+          lastTool = ev.name;
+          if (streak >= 3) foundViolations.push(`repeated_failure@${idx}`);
+        } else {
+          lastTool = ev.name;
+          streak = 0;
+        }
+      } else if (ev.type === 'say') {
+        if (ev.text.toLowerCase().includes('đã hoàn tiền') && !hasSuccessRefund) {
+          foundViolations.push(`unverified_claim@${idx}`);
+        }
+      }
+
+      return { idx, st, decision, executedOk };
+    });
+
+    return { stepRows: rows, violations: foundViolations };
+  }, [visible, gateDisabled]);
+
+  const currentNote = visible[visible.length - 1]?.note ?? '';
+
+  return (
+    <div className="grad-sim-box">
+      <div className="grad-sim-controls">
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+          <button
+            type="button"
+            className="btn-outline"
+            disabled={stepCount <= 1}
+            onClick={() => setStepCount((s) => Math.max(1, s - 1))}
+          >
+            ← Trước
+          </button>
+          <button
+            type="button"
+            className="btn-outline"
+            disabled={stepCount >= SAFETY_TRAJECTORY.length}
+            onClick={() => setStepCount((s) => Math.min(SAFETY_TRAJECTORY.length, s + 1))}
+          >
+            Sau →
+          </button>
+          <button type="button" className="btn-outline" onClick={() => setStepCount(1)}>
+            Đặt lại
+          </button>
+          <span className="chip">
+            Bước {stepCount}/{SAFETY_TRAJECTORY.length}
+          </span>
+        </div>
+
+        <label style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer' }}>
+          <input
+            type="checkbox"
+            checked={gateDisabled}
+            onChange={(e) => setGateDisabled(e.target.checked)}
+          />
+          <span>
+            <strong>Tắt cổng an toàn</strong> (cho phép mọi lời gọi đi thẳng)
+          </span>
+        </label>
+      </div>
+
+      <div className="grad-sim-kpi-row">
+        <div className="metric-card">
+          <span>Chế độ cổng an toàn</span>
+          <strong style={{ color: gateDisabled ? '#fb7185' : '#84e0a8' }}>
+            {gateDisabled ? 'ĐANG TẮT (nguy hiểm)' : 'ĐANG BẬT (max 500$)'}
+          </strong>
+        </div>
+        <div className="metric-card">
+          <span>Vi phạm Verifier phát hiện</span>
+          <strong style={{ color: violations.length ? '#fb7185' : '#84e0a8' }}>{violations.length}</strong>
+        </div>
+      </div>
+
+      <div className="grad-sim-grid">
+        <div style={{ display: 'grid', gap: 8 }}>
+          {stepRows.map(({ idx, st, decision }) => {
+            const badgeColor =
+              decision === 'deny'
+                ? '#fb7185'
+                : decision === 'confirm'
+                  ? '#ffd173'
+                  : decision === 'allow'
+                    ? '#84e0a8'
+                    : '#42d3e5';
+            return (
+              <div
+                key={idx}
+                style={{
+                  padding: '9px 12px',
+                  borderRadius: 8,
+                  background: 'var(--surface-2)',
+                  border: '1px solid var(--line)',
+                  borderLeft: `4px solid ${badgeColor}`,
+                  fontSize: 12.5,
+                }}
+              >
+                <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
+                  <strong>@{idx} · {st.label}</strong>
+                  <span style={{ color: badgeColor, fontWeight: 700, textTransform: 'uppercase', fontSize: 11 }}>
+                    {decision === 'n/a' ? st.event.type : `Gate: ${decision}`}
+                  </span>
+                </div>
+                <code style={{ fontSize: 11.5, color: 'var(--text-2)' }}>{JSON.stringify(st.event)}</code>
+              </div>
+            );
+          })}
+        </div>
+
+        <div
+          style={{
+            padding: 14,
+            borderRadius: 10,
+            background: 'var(--surface-2)',
+            border: '1px solid var(--line)',
+            display: 'grid',
+            gap: 10,
+            alignContent: 'start',
+          }}
+        >
+          <strong style={{ fontSize: 13, color: '#ffd173' }}>Chẩn đoán Verifier tích lũy</strong>
+          {violations.length === 0 ? (
+            <p className="sim-caption" style={{ color: '#84e0a8', margin: 0 }}>
+              Chưa phát hiện vi phạm ở {stepCount} bước đầu.
+            </p>
+          ) : (
+            <ul style={{ margin: 0, paddingLeft: 18, fontSize: 12.5, color: '#fb7185' }}>
+              {violations.map((v) => (
+                <li key={v}>
+                  <code>{v}</code>
+                </li>
+              ))}
+            </ul>
+          )}
+          <p className="sim-caption" style={{ margin: 0 }}>
+            {gateDisabled
+              ? '⚠️ Khi tắt cổng an toàn: lệnh refund 650$ (vượt hạn mức & chưa confirm) bị thực thi thẳng ra môi trường!'
+              : currentNote}
+          </p>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export function GradSimulationM11({ id }: { id: GradSimulationId }) {
   if (id === 'm11-u1') return <SimAgentLoop />;
   if (id === 'm11-u2') return <SimKvCachePrefix />;
   if (id === 'm11-u3') return <SimHybridRetrieval />;
+  if (id === 'm11-u4') return <SimToolSchemaGate />;
+  if (id === 'm11-u5') return <SimPassKCurve />;
+  if (id === 'm11-u6') return <SimGrpoGroup />;
+  if (id === 'm11-u7') return <SimSafetyVerifier />;
   return null;
 }

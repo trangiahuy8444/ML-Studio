@@ -95,7 +95,11 @@ export type GradSimulationId =
   | 'm10-u5'
   | 'm11-u1'
   | 'm11-u2'
-  | 'm11-u3';
+  | 'm11-u3'
+  | 'm11-u4'
+  | 'm11-u5'
+  | 'm11-u6'
+  | 'm11-u7';
 
 export interface GradSampleTable {
   caption: string;
