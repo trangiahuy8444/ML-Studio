@@ -1201,3 +1201,13 @@
   gap: 10px;
   min-width: 0;
 }
+
+/* Nút "bài trước / bài sau" có tên dài: cho xuống dòng thay vì tràn ngang trên màn hình hẹp. */
+.previous-next {
+  flex-wrap: wrap;
+}
+.previous-next > button {
+  max-width: 100%;
+  white-space: normal;
+  text-align: left;
+}
