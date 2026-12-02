@@ -22,6 +22,55 @@ export const MODULE_01: GradModule = {
     'ISLR 7th Printing (Ch. 2, Ch. 5)',
     'Vũ Hữu Tiệp — Machine Learning cơ bản (Ch. 1–3)',
   ],
+  product: {
+    demoId: 'p-m1',
+    title: 'Ứng dụng định giá nhà có khoảng tin cậy',
+    pitch:
+      'Nhập tuổi nhà, khoảng cách tới ga tàu điện MRT và số cửa hàng tiện lợi để nhận ngay mức đơn giá dự đoán (10.000 Đài tệ / ping) cùng khoảng tin cậy 95% và 3 giao dịch thật giống nhất từ 414 căn hộ UCI.',
+    tryThis: [
+      'Kéo thanh Khoảng cách tới ga MRT từ 100 m ra 4.000 m để xem đơn giá tụt xuống và khoảng tin cậy thay đổi thế nào.',
+      'Kéo Số cửa hàng lên cao trong vùng nhà cũ để đối chiếu 3 căn nhà thật giống nhất trong bảng bên dưới.',
+      'Mở nắp Lớp 1 → Lớp 4 để lần lượt tắt chuẩn hóa, thu hẹp số căn ước lượng nhiễu, đẩy bậc đa thức lên 15 và thử bật rò rỉ dữ liệu.',
+    ],
+    parts: [
+      {
+        unitId: 'm1-u1',
+        name: 'Biến căn nhà thành vector & chuẩn hóa',
+        role: 'Đổi tuổi nhà, khoảng cách mét và số cửa hàng về cùng thang đo Z-score để tính khoảng cách tìm nhà giống nhau và chạy Gradient Descent ổn định.',
+        breakIt:
+          'Tắt công tắc “Chuẩn hóa Z-score” (hoặc bấm nút tắt chuẩn hóa + α = 0.001): cột khoảng cách MRT hàng nghìn mét lập tức lấn át 99% khoảng cách Euclid và Gradient Descent bị phân kỳ thành NaN / Infinity.',
+        rebuild:
+          'Bốn bài tập “Chuẩn hóa Z-score theo từng cột (An toàn với cột hằng)”, “Khoảng cách Euclidean bình phương (Vectorized Broadcasting)”, “Gradient giải tích cho hàm mất mát MSE tuyến tính” và “Thực hành trọn quy trình: Xử lý dữ liệu & Huấn luyện dự đoán giá nhà (UCI Real Estate)” dựng lại trọn vẹn bộ phận vector hóa và huấn luyện này.',
+      },
+      {
+        unitId: 'm1-u2',
+        name: 'Ước lượng độ nhiễu giá (σ) & khoảng tin cậy',
+        role: 'Đo độ lệch chuẩn phần dư σ bằng Gaussian MLE để biến một con số dự đoán đơn lẻ thành khoảng tin cậy 95% có kiểm chứng tỷ lệ phủ trên tập test.',
+        breakIt:
+          'Kéo thanh “Số căn train dùng để ước lượng σ” xuống rất nhỏ (5–10 căn): giá trị σ và bề rộng khoảng 95% dao động thất thường so với bản đủ 248 căn.',
+        rebuild:
+          'Hai bài tập “Gaussian 1D MLE & Tính Log-Likelihood” và “So sánh MLE, MAP & Posterior Mean trên mô hình Beta–Binomial” dựng lại bộ phận ước lượng nhiễu và cập nhật niềm tin tỷ lệ phủ.',
+      },
+      {
+        unitId: 'm1-u3',
+        name: 'Độ phức tạp mô hình vs sai số (Bias–Variance)',
+        role: 'Kiểm soát bậc đa thức để đường dự đoán bám quy luật thật thay vì uốn lượn theo nhiễu ngẫu nhiên của tập train.',
+        breakIt:
+          'Kéo thanh “Bậc đa thức của mô hình” lên bậc 10–15: lỗi train tiếp tục giảm nhưng giá dự đoán vọt vô lý và lỗi test bùng nổ tạo thành đường cong chữ U.',
+        rebuild:
+          'Bài tập “Ước lượng thực nghiệm Bias², Variance & Tổng MSE kỳ vọng” dựng lại phép đo phân rã sai số đứng sau đường cong chữ U này.',
+      },
+      {
+        unitId: 'm1-u4',
+        name: 'Chia dữ liệu & kiểm tra tổng quát hóa',
+        role: 'Tách rời Train / Validation / Test theo seed và chỉ học tham số chuẩn hóa trên Train để điểm kiểm thử phản ánh đúng khả năng dự đoán nhà mới.',
+        breakIt:
+          'Bật “Rò rỉ dữ liệu (chuẩn hóa cả 414 căn)” hoặc “Chấm điểm trên tập train”: tham số scaler nhìn lén tập test hoặc báo cáo sai số thấp giả tạo do tự chấm bài đã học.',
+        rebuild:
+          'Hai bài tập “Chia tách Train / Validation / Test tái lập theo Seed” và “Chuẩn hóa Pipeline không rò rỉ dữ liệu” dựng lại quy trình chia tập và chuẩn hóa an toàn này.',
+      },
+    ],
+  },
   units: [
     {
       id: 'm1-u1',
