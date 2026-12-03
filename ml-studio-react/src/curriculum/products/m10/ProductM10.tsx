@@ -949,14 +949,14 @@ export function ProductM10({ focus }: { focus?: string }) {
               <span className="product-stat-label">Entropy ở kho sau vòng 1</span>
               <strong className="product-stat-value">{u4Data.ppoCur.round1Entropy.toFixed(3)}</strong>
               <span className="product-stat-sub">
-                Ban đầu ln(4) = 1,386 · TB 8 seed tắt clip: {u4Data.cmp.meanRound1EntropyUnclipped.toFixed(3)}
+                Ban đầu ln(4) = 1.386 · TB 8 seed tắt clip: {u4Data.cmp.meanRound1EntropyUnclipped.toFixed(3)}
               </span>
             </div>
           </div>
 
           {!u4UseClip && (
             <p className="product-alert fail">
-              Cảnh báo tắt clip: tỉ số π_mới / π_cũ nhảy vọt lên {u4Data.ppoCur.maxRatioOverall.toFixed(1)} (trung vị 8 seed {u4Data.cmp.medianMaxRatioUnclipped.toFixed(1)} so với {u4Data.cmp.medianMaxRatioClipped.toFixed(1)} khi có clip), và entropy tại kho sụp ngay sau một lô 16 lượt đầu từ 1,386 xuống {u4Data.ppoCur.round1Entropy.toFixed(2)} (chính sách chốt hướng quá sớm). Lưu ý: trên bài toán bảng nhỏ này, điểm thưởng cuối không nhất thiết thấp hơn khi tắt clip.
+              Cảnh báo tắt clip: tỉ số π_mới / π_cũ nhảy vọt lên {u4Data.ppoCur.maxRatioOverall.toFixed(1)} (trung vị 8 seed {u4Data.cmp.medianMaxRatioUnclipped.toFixed(1)} so với {u4Data.cmp.medianMaxRatioClipped.toFixed(1)} khi có clip), và entropy tại kho sụp ngay sau một lô 16 lượt đầu từ 1.386 xuống {u4Data.ppoCur.round1Entropy.toFixed(2)} (chính sách chốt hướng quá sớm). Lưu ý: trên bài toán bảng nhỏ này, điểm thưởng cuối không nhất thiết thấp hơn khi tắt clip.
             </p>
           )}
 
