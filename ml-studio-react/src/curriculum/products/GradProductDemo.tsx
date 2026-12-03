@@ -5,6 +5,8 @@ import { ProductM3 } from './m3/ProductM3';
 import { ProductM4 } from './m4/ProductM4';
 import { ProductM5 } from './m5/ProductM5';
 import { ProductM6 } from './m6/ProductM6';
+import { ProductM7 } from './m7/ProductM7';
+import { ProductM8 } from './m8/ProductM8';
 import { ProductM11 } from './m11/ProductM11';
 
 export function GradProductDemo({
@@ -20,6 +22,8 @@ export function GradProductDemo({
   if (id === 'p-m4') return <ProductM4 focus={focus} />;
   if (id === 'p-m5') return <ProductM5 focus={focus} />;
   if (id === 'p-m6') return <ProductM6 focus={focus} />;
+  if (id === 'p-m7') return <ProductM7 focus={focus} />;
+  if (id === 'p-m8') return <ProductM8 focus={focus} />;
   if (id === 'p-m11') return <ProductM11 focus={focus} />;
   return null;
 }

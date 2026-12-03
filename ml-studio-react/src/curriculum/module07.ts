@@ -20,6 +20,55 @@ export const MODULE_07: GradModule = {
     'Stanford CS229 (Deep Learning Notes)',
     'Kevin P. Murphy — Probabilistic Machine Learning (Ch. 13–14)',
   ],
+  product: {
+    demoId: 'p-m7',
+    title: 'App đọc chữ số viết tay',
+    pitch:
+      'Vẽ trực tiếp một chữ số từ 0 đến 9 bằng chuột hoặc ngón tay, quan sát ảnh đi qua từng bước tiền xử lý, nơ-ron ẩn ReLU và bộ lọc tích chập để so sánh xác suất đọc của MLP với CNN.',
+    tryThis: [
+      'Vẽ một chữ số lên khung 32×32 (hoặc bấm chữ số mẫu từ tập test) và so sánh thanh xác suất 10 chữ số giữa MLP và CNN.',
+      'Thử làm hỏng tiền xử lý với “giấy xám” bg = 0,6 rồi bật lại cân bằng Histogram CDF để xem độ chính xác test hồi phục.',
+      'Mở nắp Lớp 2 → Lớp 4 để kiểm tra gradient sai phân hữu hạn, thử khởi tạo toàn 0 / σ = 5, Dropout, BatchNorm và dịch ảnh 1 pixel giữa MLP với CNN.',
+    ],
+    parts: [
+      {
+        unitId: 'm7-u1',
+        name: 'Tiền xử lý ảnh & Bộ lọc tích chập 2D',
+        role: 'Thu nhỏ nét vẽ 32×32 về 8×8, kéo giãn tương phản hoặc cân bằng Histogram (CDF) và trượt bộ lọc 3×3 (cạnh dọc, cạnh ngang, làm mờ) để tách nét chữ.',
+        breakIt:
+          'Bật “giấy xám” (bg = 0,6) và tắt tiền xử lý làm độ chính xác test tụt mạnh; hoặc dùng bộ lọc làm mờ lên ảnh sạch khiến nét mảnh bị xóa.',
+        rebuild:
+          'Bài tập “2D Valid Cross-Correlation & Cân bằng Histogram (CDF)” dựng lại cả phép tích chập 2D hợp lệ lẫn bảng tra cân bằng Histogram.',
+      },
+      {
+        unitId: 'm7-u2',
+        name: 'Mạng MLP 64→32→10 & Lan truyền ngược',
+        role: 'Chiếu ảnh 64 chiều qua 32 nơ-ron ẩn ReLU và tính gradient chính xác bằng quy tắc chuỗi để huấn luyện mạng đọc chữ số.',
+        breakIt:
+          'Bật lỗi lan truyền ngược (quên nhân đạo hàm ReLU): sai số tương đối kiểm tra gradient vọt từ cỡ 1e-7 lên cỡ 1e-1 trở lên, mạng học theo gradient sai.',
+        rebuild:
+          'Hai bài tập “Vectorized 2-Layer ReLU MLP & Finite-Difference Check” và “Xây dựng Scalar Autograd Engine (DAG + Topological Sort)” dựng lại lan truyền ngược và kiểm tra sai phân hữu hạn.',
+      },
+      {
+        unitId: 'm7-u3',
+        name: 'Khởi tạo He, Dropout & BatchNorm (Train vs Eval)',
+        role: 'Giữ phương sai tín hiệu ổn định bằng khởi tạo Kaiming He, tắt Dropout và dùng trung bình trượt EMA của BatchNorm khi dự đoán.',
+        breakIt:
+          'Khởi tạo toàn 0 khiến 32 nơ-ron giống hệt nhau không học được; σ = 5 khiến test tụt; bật Dropout khi dự đoán làm kết quả nhảy loạn; BatchNorm lô 1 ảnh sụp về hằng số.',
+        rebuild:
+          'Bài tập “Batch Normalization: Chế độ Train (EMA) vs Eval” dựng lại chuẩn hóa lô và cách tách bạch hành vi giữa train với eval.',
+      },
+      {
+        unitId: 'm7-u4',
+        name: 'Tích chập CNN, MaxPool & Vùng tiếp nhận',
+        role: 'Dùng 8 bộ lọc 3×3 chia sẻ trọng số kết hợp MaxPool 2×2 để nhận ra nét chữ dù bị dịch 1 pixel, mở rộng dần vùng tiếp nhận.',
+        breakIt:
+          'Dịch ảnh ngang 1 pixel khiến MLP mất điểm mạnh hơn CNN nhiều; lưu ý dịch tới 2 pixel trên lưới nhỏ 8×8 thì cả hai đều tụt mạnh.',
+        rebuild:
+          'Bài tập “Tính Receptive Field (Conv/Stride/Dilation) & MaxPool2D” dựng lại công thức tính vùng tiếp nhận và phép gộp cực đại 2D.',
+      },
+    ],
+  },
   units: [
     {
       id: 'm7-u1',

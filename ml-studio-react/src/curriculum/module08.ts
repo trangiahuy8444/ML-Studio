@@ -21,6 +21,64 @@ export const MODULE_08: GradModule = {
     'Bahdanau et al. (2015); Vaswani et al. (2017) — Attention Is All You Need',
     'Nguyen & Nguyen (2020) — PhoBERT; Jurafsky & Martin (Ch. 5, 14)',
   ],
+  product: {
+    demoId: 'p-m8',
+    title: 'Trợ lý hỏi đáp tài liệu khóa học',
+    pitch:
+      'Đặt câu hỏi tiếng Việt về nội dung các học phần: trợ lý tìm đoạn tài liệu liên quan nhất bằng TF-IDF + từ nhúng SGNS, tô sáng câu trả lời bằng Attention và ghi rõ nguồn — chạy hoàn toàn trong trình duyệt.',
+    tryThis: [
+      'Bấm các câu hỏi mẫu tiếng Việt để xem câu trả lời trích dẫn, nguồn học phần và top-3 đoạn có điểm cosine cao nhất.',
+      'Thử hỏi câu ngoài tài liệu (như công thức nấu phở bò) để thấy trợ lý từ chối rõ ràng thay vì bịa câu trả lời.',
+      'Mở nắp Lớp 1 → Lớp 5 để phá mẫu âm SGNS k = 0, làm RNN quên đầu câu dài, xóa trọng tâm Attention, bỏ √d / mã hóa vị trí / mặt nạ Transformer, hoặc tắt truy hồi RAG k = 0.',
+    ],
+    parts: [
+      {
+        unitId: 'm8-u1',
+        name: 'Từ nhúng Word2Vec SGNS & Mở rộng truy vấn',
+        role: 'Huấn luyện không gian từ nhúng từ chính 36 đoạn tài liệu bằng Skip-gram Negative Sampling để tìm từ gần nghĩa và mở rộng truy vấn.',
+        breakIt:
+          'Đặt số mẫu âm k = 0 khiến mọi vector từ dồn về cùng một hướng (cosine trung bình vọt lên > 0,9), “từ gần nghĩa” biến thành nhiễu ngẫu nhiên.',
+        rebuild:
+          'Bài tập “Hàm mục tiêu Skip-gram Negative Sampling (SGNS) & Gradients” dựng lại hàm mất mát và gradient giải tích của SGNS.',
+      },
+      {
+        unitId: 'm8-u2',
+        name: 'Bộ mã hóa câu hỏi: RNN tanh vs LSTM',
+        role: 'Đo mức ảnh hưởng (chuẩn Jacobian) của từng từ lên trạng thái cuối và thấy cổng quên LSTM giữ được từ khóa ở đầu câu dài.',
+        breakIt:
+          'Đưa câu hỏi dài có từ khóa nằm ở đầu câu: RNN suy giảm chuẩn Jacobian theo hàm mũ xuống dưới 10⁻⁶ sau 20 bước và quên sạch từ đầu.',
+        rebuild:
+          'Bài tập “Cài đặt 1 bước LSTM Cell & Kiểm chứng Constant Error Carousel” dựng lại tế bào LSTM bảo toàn luồng thông tin qua ô nhớ.',
+      },
+      {
+        unitId: 'm8-u3',
+        name: 'Bahdanau Attention tô sáng câu trả lời',
+        role: 'Tính trọng số căn chỉnh động giữa từng từ câu hỏi và đoạn văn để làm nổi từ khóa và trích đúng câu trả lời trọng tâm.',
+        breakIt:
+          'Thay attention bằng trọng số đều: entropy đạt cực đại log(n), tô sáng trải khắp đoạn và không còn phân biệt được chỗ chứa câu trả lời.',
+        rebuild:
+          'Bài tập “Cài đặt Bahdanau Additive Attention” dựng lại cơ chế tính điểm căn chỉnh cộng tính và tổng hợp vector ngữ cảnh.',
+      },
+      {
+        unitId: 'm8-u4',
+        name: 'Khối Transformer: √d, Mã hóa vị trí & Mặt nạ',
+        role: 'Ổn định softmax bằng chia √d, chặn nhìn trộm tương lai bằng mặt nạ nhân quả và phân biệt thứ tự từ nhờ mã hóa vị trí hình sin.',
+        breakIt:
+          'Bỏ √d ở d = 256 làm attention bão hòa thành một-nóng; bỏ mã hóa vị trí làm “chó cắn người” và “người cắn chó” giống hệt nhau; bỏ mặt nạ khiến từ đầu nhìn thấy từ sau.',
+        rebuild:
+          'Hai bài tập “Scaled Dot-Product Attention & Causal Mask” và “Sinusoidal Positional Encoding & Layer Normalization” dựng lại trọn vẹn các khối lõi Transformer.',
+      },
+      {
+        unitId: 'm8-u5',
+        name: 'Vòng RAG Cosine Top-k & Bộ sinh nhiệt độ',
+        role: 'Truy hồi top-k đoạn bằng cosine TF-IDF, đo Recall@1/@3/@5 trên 15 câu hỏi mẫu và điều chỉnh độ ngẫu nhiên giải mã qua nhiệt độ T.',
+        breakIt:
+          'Đặt k = 0 buộc trợ lý báo “không tìm thấy” thay vì bịa; nhiệt độ quá cao sinh từ vô nghĩa, còn nhiệt độ quá thấp lặp mãi một từ.',
+        rebuild:
+          'Bài tập “RAG Cosine Top-k Retrieval & Temperature Top-k Decoding” dựng lại bước truy hồi cosine và lọc xác suất theo nhiệt độ.',
+      },
+    ],
+  },
   units: [
     {
       id: 'm8-u1',
