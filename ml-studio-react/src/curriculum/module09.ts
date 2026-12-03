@@ -19,6 +19,55 @@ export const MODULE_09: GradModule = {
     'Zhiyuan Liu & Jie Zhou — Introduction to Graph Neural Networks (§2.3, Ch. 4–5, §5.1.3, §7.1, §11.1)',
     'Phòng lab GNN tích hợp sẵn trên ML Studio (#gnn)',
   ],
+  product: {
+    demoId: 'p-m9',
+    title: 'Phân loại bài báo và gợi ý trích dẫn',
+    pitch:
+      'Một thư viện 60 bài báo nối với nhau bằng 116 trích dẫn, trong đó chỉ có 6 bài đã gắn nhãn chủ đề và 15 bài mang từ khóa gây hiểu nhầm. Sản phẩm đoán chủ đề 54 bài còn lại và gợi ý những trích dẫn còn thiếu bằng cách đọc cấu trúc đồ thị.',
+    tryThis: [
+      'Bấm vào một bài mang từ khóa gây hiểu nhầm (ví dụ #15 Chú thích ảnh tự động) để xem hàng xóm giúp GCN đoán đúng chủ đề thế nào.',
+      'Mở Lớp 1 và thử bỏ chuẩn hóa (dùng A + I thô) để chứng kiến độ lớn vector đặc trưng phình nổ theo số lớp.',
+      'Mở Lớp 4 và bật rò rỉ cạnh test vào đồ thị lan truyền để thấy điểm ROC-AUC tăng giả tạo ra sao.',
+    ],
+    parts: [
+      {
+        unitId: 'm9-u1',
+        name: 'Phổ Laplacian & Chuẩn hóa',
+        role: 'Đo độ trơn tín hiệu trên cạnh trích dẫn (Dirichlet), phân cụm phổ không cần nhãn và giữ biên độ đặc trưng ổn định qua nhiều tầng.',
+        breakIt:
+          'Bỏ chuẩn hóa đối xứng (thay bằng A + I thô): biên độ đặc trưng nổ hàng trăm nghìn lần sau 8 lớp và độ chính xác suy giảm.',
+        rebuild:
+          'Cài đặt năng lượng Dirichlet và tầng lan truyền chuẩn hóa đối xứng trong bài tập "Dirichlet Energy & Tầng truyền GCN Tái chuẩn hóa".',
+      },
+      {
+        unitId: 'm9-u2',
+        name: 'Truyền thông điệp & Đẳng biến',
+        role: 'Cập nhật mỗi bài từ đặc trưng tự thân cộng trung bình hàng xóm bất kể thứ tự đánh số nút (an toàn với nút cô lập bậc 0).',
+        breakIt:
+          'Chồng 30 lớp làm đặc trưng hòa lẫn về một điểm (over-smoothing), hoặc đổi bộ gộp thành phụ thuộc chỉ số hàng xóm làm mất tính đẳng biến hoán vị.',
+        rebuild:
+          'Cài đặt tầng MPNN an toàn bậc 0 và kiểm chứng đẳng biến hoán vị trong bài tập "MPNN Tách nhánh Tự thân & Kiểm chứng Đẳng biến Hoán vị".',
+      },
+      {
+        unitId: 'm9-u3',
+        name: 'GCN 2 tầng & Attention có mặt nạ',
+        role: 'Học trọng số phân loại từ 6 nhãn mẫu qua cấu trúc trích dẫn và dùng Masked Attention để hạ trọng số các trích dẫn chéo chủ đề.',
+        breakIt:
+          'Bơm thêm cạnh nhiễu chéo chủ đề làm GCN tụt dốc, hoặc bỏ mặt nạ khiến mỗi bài dồn trọng số chú ý ra ngoài các bài nó thực sự trích dẫn.',
+        rebuild:
+          'Cài đặt cơ chế chú ý một đầu với mặt nạ hàng xóm trong bài tập "Single-Head Graph Attention (GAT) & Masked Softmax".',
+      },
+      {
+        unitId: 'm9-u4',
+        name: 'Đánh giá & Gợi ý trích dẫn',
+        role: 'Ẩn 15% cạnh trích dẫn (17 cạnh) khỏi đồ thị lan truyền khi chấm ROC-AUC và đánh giá phân loại trên 54 bài chưa biết nhãn.',
+        breakIt:
+          'Để lọt cạnh test vào đồ thị khi tính vector biểu diễn (gây AUC đẹp giả tạo) hoặc tự chấm trên 6 bài đã gắn nhãn.',
+        rebuild:
+          'Cài đặt tổng hợp đồ thị và chấm điểm ROC-AUC Mann–Whitney trong bài tập "Batched Graph Readout & Link Prediction ROC-AUC".',
+      },
+    ],
+  },
   units: [
     {
       id: 'm9-u1',
