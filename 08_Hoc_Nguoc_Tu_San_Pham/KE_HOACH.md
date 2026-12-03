@@ -35,7 +35,7 @@
 | 6 | **Phân khúc khách hàng và phát hiện bất thường** | 90 khách giả lập (đã có ở dự án customers) | u1 chia nhóm · u2 mật độ và điểm lạ · u3 EM · u4 nhìn nhiều chiều bằng PCA |
 | 7 | **App đọc chữ số viết tay** | UCI Digits 8×8 (đã có) | u1 lọc ảnh · u2 mạng MLP và lan truyền ngược · u3 khởi tạo, BatchNorm, Dropout · u4 tích chập |
 | 8 | **Trợ lý hỏi đáp tài liệu tiếng Việt** | tài liệu khóa học tự soạn | u1 embedding · u2 RNN · u3 attention · u4 Transformer · u5 RAG |
-| 9 | **Phân loại bài báo / gợi ý từ đồ thị trích dẫn** | đồ thị 14 bài báo (đã có ở dự án gnn) | u1 Laplacian · u2 truyền thông điệp · u3 GCN/GAT · u4 đánh giá |
+| 9 | **Phân loại bài báo / gợi ý từ đồ thị trích dẫn** | đồ thị trích dẫn 60 bài, 3 chủ đề, sinh theo hạt giống (14 bài của dự án gnn quá ít để chấm dự đoán liên kết; đổi ở Đợt 6) | u1 Laplacian · u2 truyền thông điệp · u3 GCN/GAT · u4 đánh giá |
 | 10 | **Robot giao hàng tự học đường** | môi trường lưới, hạt giống cố định | u1 chọn chiến lược thử/khai thác · u2 Bellman · u3 Q-learning · u4 PPO · u5 thí nghiệm và ablation |
 
 Các sản phẩm dùng lại dữ liệu và logic đã có trong `src/projects/` khi được.
