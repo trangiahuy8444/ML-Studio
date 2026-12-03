@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { GRAD_MODULES, getModule } from '../src/curriculum/index.ts';
 
-test('Modules 1-8 and 11 have product in Batch 5 while Modules 9-10 remain without product', () => {
+test('All 11 Modules (1-11) have product in Batch 6', () => {
   const expected = new Map([
     [1, { demoId: 'p-m1', title: 'Ứng dụng định giá nhà có khoảng tin cậy' }],
     [2, { demoId: 'p-m2', title: 'Bảng dự báo bán hàng' }],
@@ -12,20 +12,17 @@ test('Modules 1-8 and 11 have product in Batch 5 while Modules 9-10 remain witho
     [6, { demoId: 'p-m6', title: 'Phân khúc khách hàng và phát hiện khách bất thường' }],
     [7, { demoId: 'p-m7', title: 'App đọc chữ số viết tay' }],
     [8, { demoId: 'p-m8', title: 'Trợ lý hỏi đáp tài liệu khóa học' }],
+    [9, { demoId: 'p-m9', title: 'Phân loại bài báo và gợi ý trích dẫn' }],
+    [10, { demoId: 'p-m10', title: 'Robot giao hàng tự học đường' }],
     [11, { demoId: 'p-m11', title: 'Trợ lý chăm sóc khách hàng' }],
   ]);
 
+  assert.equal(GRAD_MODULES.length, 11);
   for (const [id, info] of expected.entries()) {
     const mod = getModule(id);
     assert(mod?.product, `Module ${id} must define product`);
     assert.equal(mod.product.demoId, info.demoId);
     assert.equal(mod.product.title, info.title);
-  }
-
-  for (let id = 9; id <= 10; id++) {
-    const mod = getModule(id);
-    assert(mod, `Module ${id} should exist`);
-    assert.equal(mod.product, undefined, `Module ${id} must not have product yet`);
   }
 });
 

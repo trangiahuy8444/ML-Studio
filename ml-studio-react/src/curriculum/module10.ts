@@ -19,6 +19,64 @@ export const MODULE_10: GradModule = {
     'Sutton & Barto — Reinforcement Learning: An Introduction (2nd Ed.)',
     'Stanford CS229 (Part V: Reinforcement Learning)',
   ],
+  product: {
+    demoId: 'p-m10',
+    title: 'Robot giao hàng tự học đường',
+    pitch:
+      'Một robot trong nhà kho 5×8 phải mang hàng từ kho tới quầy giao (+20) mà không lao vào lối xe nâng (−100). Robot không có bản đồ, tự học qua thử và sai, đồng thời mỗi sáng chọn một trong 4 tuyến giao ngoài phố mà chưa biết tuyến nào hay đúng giờ.',
+    tryThis: [
+      'Cho robot học bằng Q-learning rồi đổi sang SARSA để so đường đi sát mép xe nâng với đường đi tránh mép an toàn.',
+      'Mở Lớp 2 và bật sàn trơn 0,2 để thấy chính sách tối ưu tự đổi từ 9 bước sang 11 bước vòng cao lên hàng 2.',
+      'Mở Lớp 5 và thử "Chỉ báo 1 seed" rồi chuyển qua lại giữa hai seed để thấy cạm bẫy chọn lọc seed.',
+    ],
+    parts: [
+      {
+        unitId: 'm10-u1',
+        name: 'Chọn tuyến giao ngoài phố (Bandit)',
+        role: 'Cân bằng thử tuyến mới và khai thác tuyến đang tốt để tìm ra Tuyến C (62% đúng giờ) trong 300 ngày.',
+        breakIt:
+          'Dùng chiến lược Tham lam thuần túy (ε = 0): robot kẹt mãi ở tuyến chọn đầu tiên, tỉ lệ tìm đúng Tuyến C tụt về 0%.',
+        rebuild:
+          'Cài đặt UCB1 và cập nhật hậu nghiệm Beta trong bài tập "Chiến lược UCB1 & Cập nhật Hậu nghiệm Thompson Sampling".',
+      },
+      {
+        unitId: 'm10-u2',
+        name: 'Bảng giá trị Bellman (Value Iteration)',
+        role: 'Lan truyền phần thưởng từ quầy giao ngược về toàn bộ lưới 5×8 khi biết bản đồ và xác suất trượt sàn.',
+        breakIt:
+          'Đặt γ = 0 (thiển cận) hoặc dừng sau 3 vòng khiến giá trị chưa lan về tới kho, robot đi vòng không tới quầy.',
+        rebuild:
+          'Cài đặt vòng lặp quy hoạch động trong bài tập "Quy hoạch động MDP: Thuật toán Value Iteration".',
+      },
+      {
+        unitId: 'm10-u3',
+        name: 'Tự học không bản đồ (Q-learning & SARSA)',
+        role: 'Học bảng Q(s, a) trực tiếp từ 500 lượt thử sai: Q-learning học đường ngắn sát mép, SARSA tính cả rủi ro thử ngẫu nhiên.',
+        breakIt:
+          'Tăng ε lên 0,3 làm Q-learning lao vào lối xe nâng hàng trăm lần lúc học vì đi sát mép trong khi vẫn khám phá ngẫu nhiên.',
+        rebuild:
+          'Cài đặt sai số TD cho hai thuật toán trong bài tập "Cập nhật On-Policy SARSA vs Off-Policy Q-Learning".',
+      },
+      {
+        unitId: 'm10-u4',
+        name: 'Học chính sách trực tiếp (GAE & PPO)',
+        role: 'Tối ưu bảng xác suất hành động π_θ(a|s) và giữ bước cập nhật ổn định bằng cắt xén tỉ số π_mới / π_cũ.',
+        breakIt:
+          'Tắt clip làm tỉ số π_mới / π_cũ nhảy vọt hàng trăm lần và entropy chính sách ở kho sụp ngay sau một lô đầu.',
+        rebuild:
+          'Cài đặt ước lượng lợi thế và hàm mục tiêu cắt xén trong bài tập "Generalized Advantage Estimation (GAE) & PPO-Clip Objective".',
+      },
+      {
+        unitId: 'm10-u5',
+        name: 'Kiểm chứng đa hạt giống (Bootstrap)',
+        role: 'Chạy 20 seed và dùng khoảng tin cậy Bootstrap ghép cặp để tách kết luận thật khỏi nhiễu ngẫu nhiên của 1 seed.',
+        breakIt:
+          'Chỉ báo cáo 1 seed hoặc 3 seed chọn lọc dễ đảo ngược hoàn toàn kết luận về điểm thưởng giữa Q-learning và SARSA.',
+        rebuild:
+          'Cài đặt hàm đo hiệu chuẩn và kiểm định ghép cặp trong bài tập "Expected Calibration Error (ECE) & Paired Bootstrap Test".',
+      },
+    ],
+  },
   units: [
     {
       id: 'm10-u1',

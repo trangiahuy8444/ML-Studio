@@ -135,6 +135,8 @@ export type GradProductDemoId =
   | 'p-m6'
   | 'p-m7'
   | 'p-m8'
+  | 'p-m9'
+  | 'p-m10'
   | 'p-m11';
 
 export interface GradProductPart {
